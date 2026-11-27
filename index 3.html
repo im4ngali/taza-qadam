@@ -1,0 +1,513 @@
+<title>Taza Qadam</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Куда сдать вторсырьё в Уральске: эко-пункты, график, цены и правила приёма.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Layout: one scrolling page ordered by what a person standing with a bag needs first:
+   ask → price board → today's status + points → what is refused → markings → money → contest → FAQ.
+   Phone: single column. ≥900px: two columns (ask + board | status + points + map).
+   Identity: the eco-point's own whiteboard (aluminium frame, marker prices) and its beige siding band. */
+:root{
+  --ground:#F7F9F6; --board:#FFFFFF; --ink:#15372A; --ink-2:#506459; --rule:#DCE4DD;
+  --green:#1F7A4B; --green-dark:#165C38; --siding:#EEE6CF; --siding-line:#E1D6B8;
+  --blue:#1E55C9; --red:#D2392F; --amber:#A86A00; --amber-bg:#FFF4D6; --red-bg:#FDECEA; --ok-bg:#E6F4EB;
+  --frame:#B9C0C4;
+  --sans:'Golos Text',system-ui,sans-serif; --marker:'Caveat','Comic Sans MS',cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.5;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--board)}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+a{color:var(--green)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+h1,h2,h3{margin:0;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.2}
+h3{font-size:19px;line-height:1.25}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--board);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand b{font-size:20px;letter-spacing:-.02em}
+.lang{margin-left:auto;display:flex;border:1.5px solid var(--rule);border-radius:999px;padding:3px;background:var(--ground)}
+.lang button{border:0;background:transparent;font-weight:600;font-size:15px;padding:7px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* status band = siding */
+.band{background:var(--siding);background-image:repeating-linear-gradient(180deg,transparent 0 13px,var(--siding-line) 13px 14px);border-bottom:1px solid var(--siding-line)}
+.band .wrap{display:flex;align-items:center;gap:12px;padding-block:12px;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 4px rgba(255,255,255,.7)}
+.dot.open{background:var(--green)} .dot.closed{background:var(--red)} .dot.lunch{background:#E2A400}
+.band strong{font-size:18px}
+.band span{color:var(--ink-2);font-size:15px}
+
+main{padding-block:22px 48px;display:flex;flex-direction:column;gap:40px}
+.grid2{display:grid;gap:40px}
+@media (min-width:900px){.grid2{grid-template-columns:1.05fr .95fr;align-items:start}}
+.col{display:flex;flex-direction:column;gap:28px;min-width:0}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lead{color:var(--ink-2);font-size:16px}
+
+/* ask */
+.ask-h{font-size:30px;line-height:1.15}
+@media (min-width:600px){.ask-h{font-size:36px}}
+form.ask{display:flex;gap:8px}
+form.ask input{flex:1;min-width:0;height:58px;border:2px solid var(--ink);border-radius:14px;padding:0 16px;background:var(--board);font-size:18px}
+form.ask input::placeholder{color:#8A9A91}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;min-height:52px;padding:0 20px;font-weight:600;font-size:17px;cursor:pointer;text-decoration:none}
+.btn-go{background:var(--green);color:#fff;height:58px}
+.btn-go:active{background:var(--green-dark)}
+.btn-line{background:var(--board);color:var(--ink);border:2px solid var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-right:calc(-1 * max(18px,env(safe-area-inset-right,0px)))}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--rule);background:var(--board);border-radius:999px;padding:9px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
+.answer{border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.answer.v-yes{background:var(--ok-bg)} .answer.v-no{background:var(--red-bg)} .answer.v-chk{background:var(--amber-bg)}
+.verdict{font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px}
+.v-yes .verdict{color:var(--green)} .v-no .verdict{color:var(--red)} .v-chk .verdict{color:var(--amber)}
+.answer .meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.answer .mk-price{font-family:var(--marker);font-size:34px;line-height:1;color:var(--blue)}
+
+/* whiteboard */
+.wb{position:relative;background:var(--board);border:9px solid var(--frame);border-radius:6px;box-shadow:inset 0 0 0 1px #E8ECEE,0 1px 0 #fff;padding:14px 6px 8px}
+.wb::before,.wb::after{content:"";position:absolute;width:16px;height:16px;background:#8E979C;border-radius:2px}
+.wb::before{left:-13px;top:-13px} .wb::after{right:-13px;bottom:-13px}
+.wb-title{font-family:var(--marker);font-size:30px;color:#D04A86;text-align:center;line-height:1;margin-bottom:6px}
+.row{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:10px 10px;cursor:pointer;min-height:60px}
+.row:hover{background:#F3F6F4}
+.row + .row{border-top:1px dashed #E3E8E4}
+.row .ic{width:40px;height:40px;display:grid;place-items:center;color:var(--ink)}
+.row .ic svg{width:30px;height:30px}
+.row .nm{font-weight:600;font-size:17px;line-height:1.25}
+.row .nm small{display:block;font-weight:400;font-size:14px;color:var(--ink-2)}
+.row .pr{font-family:var(--marker);font-size:34px;line-height:1;color:var(--blue);white-space:nowrap;text-align:right}
+.row .pr small{font-family:var(--sans);font-size:13px;color:var(--ink-2);margin-left:2px}
+.row.best .pr{color:var(--red)}
+.tag{display:inline-block;margin-top:3px;background:var(--red-bg);color:var(--red);font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:6px}
+.row.free .pr{color:var(--green);font-size:26px}
+
+/* points */
+.pts{display:flex;flex-direction:column;gap:0;background:var(--board);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.pt{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:16px;align-items:start}
+.pt + .pt{border-top:1px solid var(--rule)}
+.pt.active{background:#F2F8F4}
+.pin{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;cursor:pointer;border:0}
+.pt.active .pin{background:var(--ink)}
+.pt .addr{color:var(--ink-2);font-size:15.5px;margin:2px 0 10px}
+.map{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--rule);background:var(--board)}
+.map > svg{display:block;width:100%;height:auto}
+.leaflet-container svg{max-width:none}
+#lmap{height:300px;z-index:0}
+.lpin{width:36px;height:36px;border-radius:50%;background:#1F7A4B;color:#fff;border:3px solid #fff;display:grid;place-items:center;font:700 15px var(--sans);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.lpin.on{background:#15372A}
+.warn{background:var(--amber-bg);border-radius:12px;padding:12px 14px;font-size:15.5px}
+.contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ct{background:var(--board);border:1px solid var(--rule);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.ct span{font-size:14px;color:var(--ink-2)}
+.ct b{font-size:17px;font-variant-numeric:tabular-nums;user-select:all}
+.ct a{font-weight:600;font-size:17px;text-decoration:none}
+
+/* refused */
+.nolist{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 24px;background:var(--board);border:1px solid var(--rule);border-radius:16px;padding:6px 16px}
+.no{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed #EADBD9}
+.no:last-child{border-bottom:0}
+.no i{font-style:normal;color:var(--red);font-weight:700;font-size:18px;line-height:1.3}
+.no small{display:block;color:var(--ink-2);font-size:14px}
+
+/* markings */
+.marks{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin-right:calc(-1 * max(18px,env(safe-area-inset-right,0px)))}
+.marks::-webkit-scrollbar{display:none}
+.mk{flex:none;width:76px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid var(--rule);background:var(--board);border-radius:14px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.mk svg{width:46px;height:42px;color:var(--ink)}
+.mk[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.mkres{border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.mkres.v-yes{background:var(--ok-bg)} .mkres.v-no{background:var(--red-bg)} .mkres.v-chk{background:var(--amber-bg)}
+.mkres b{font-size:18px}
+.v-yes b.st{color:var(--green)} .v-no b.st{color:var(--red)} .v-chk b.st{color:var(--amber)}
+
+/* calc */
+.calc{background:var(--board);border:1px solid var(--rule);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.inputs label{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600}
+.stepper{display:grid;grid-template-columns:44px 1fr 44px;border:2px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--ground)}
+.stepper button{border:0;background:transparent;font-size:24px;font-weight:600;cursor:pointer;min-height:48px}
+.stepper input{border:0;background:transparent;text-align:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;width:100%;min-width:0}
+.money{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-top:1px dashed var(--rule);padding-top:14px}
+.money .big{font-family:var(--marker);font-size:56px;line-height:1;color:var(--green)}
+.money p{color:var(--ink-2);font-size:16px;flex-basis:100%}
+
+/* contest */
+.contest{background:var(--siding);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.contest .prize{font-family:var(--marker);font-size:52px;line-height:1;color:var(--red)}
+.contest ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+
+/* faq */
+details.q{border-bottom:1px solid var(--rule)}
+details.q summary{cursor:pointer;list-style:none;padding:16px 40px 16px 0;font-weight:600;font-size:17.5px;position:relative}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::after{content:"";position:absolute;right:6px;top:50%;width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+details.q[open] summary::after{transform:translateY(-30%) rotate(225deg)}
+details.q .a{padding:0 0 18px;display:flex;flex-direction:column;gap:8px;font-size:16.5px}
+details.q .a ul{margin:0;padding-left:20px}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(21,55,42,.35);z-index:40}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--board);border-radius:22px 22px 0 0;max-height:86vh;overflow:auto;padding:10px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+@media (min-width:700px){.sheet{left:50%;right:auto;width:560px;transform:translateX(-50%);bottom:24px;border-radius:22px}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--rule);margin:0 auto 14px}
+.sheet .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet .pr{font-family:var(--marker);font-size:46px;line-height:.9;color:var(--blue);white-space:nowrap}
+.sheet .pr small{font-family:var(--sans);font-size:14px;color:var(--ink-2)}
+.sheet ul{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.sheet .x{border:0;background:var(--ground);width:40px;height:40px;border-radius:50%;font-size:22px;cursor:pointer;flex:none}
+.swap{background:var(--ground);border-radius:12px;padding:12px 14px;font-size:16px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}
+ @media (min-width:700px){.sheet{animation:up2 .22s ease-out}@keyframes up2{from{transform:translate(-50%,30px);opacity:.6}}}}
+footer{color:var(--ink-2);font-size:14px;padding-block:10px 30px}
+</style>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Taza Qadam">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#1F7A4B"/><path d="M9 22c2.5-7.5 7.5-11 14-12-1 7-5 12-12.5 12.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 24 15 17" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <b>Taza Qadam</b>
+    </a>
+    <div class="lang" role="group" aria-label="Язык / Тіл">
+      <button id="l-kk" data-lang="kk" aria-pressed="false">Қаз</button>
+      <button id="l-ru" data-lang="ru" aria-pressed="true">Рус</button>
+    </div>
+  </div>
+</header>
+<div class="band" id="top"><div class="wrap" id="band"></div></div>
+
+<main class="wrap">
+  <div class="grid2">
+    <div class="col">
+      <section aria-labelledby="ask-h">
+        <h1 class="ask-h" id="ask-h" data-t="askH"></h1>
+        <form class="ask" id="askForm" role="search">
+          <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-ph="askPh" aria-labelledby="ask-h">
+          <button class="btn btn-go" type="submit" data-t="askBtn"></button>
+        </form>
+        <div class="chips" id="qchips"></div>
+        <div id="answer" hidden></div>
+      </section>
+
+      <section aria-labelledby="board-h">
+        <div><h2 id="board-h" data-t="boardH"></h2><p class="lead" data-t="boardL"></p></div>
+        <div class="wb"><p class="wb-title">Қош келдіңіз</p><div id="board"></div></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section aria-labelledby="pts-h" id="points-sec">
+        <div><h2 id="pts-h" data-t="ptsH"></h2><p class="lead" data-t="hours"></p></div>
+        <div class="map" id="map"></div>
+        <div class="pts" id="points"></div>
+        <p class="warn" data-t="warn"></p>
+      </section>
+      <section aria-labelledby="ct-h">
+        <h3 id="ct-h" data-t="ctH"></h3>
+        <div class="contacts">
+          <div class="ct"><span data-t="callc"></span><b>8 (7112) 241 774</b></div>
+          <div class="ct"><span>WhatsApp</span><b>+7 777 075 33 44</b></div>
+          <div class="ct"><span>Instagram</span><a href="https://instagram.com/tazaoral" target="_blank" rel="noopener">@tazaoral</a></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <section aria-labelledby="no-h">
+      <h2 id="no-h" data-t="noH"></h2>
+      <div class="nolist" id="nolist"></div>
+    </section>
+    <section aria-labelledby="mk-h">
+      <div><h2 id="mk-h" data-t="mkH"></h2><p class="lead" data-t="mkL"></p></div>
+      <div class="marks" id="marks"></div>
+      <div id="mkres"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section aria-labelledby="calc-h">
+      <div><h2 id="calc-h" data-t="calcH"></h2><p class="lead" data-t="calcL"></p></div>
+      <div class="calc"><div class="inputs" id="inputs"></div><div class="money" id="money"></div></div>
+    </section>
+    <section aria-labelledby="ct2-h">
+      <div class="contest">
+        <h2 id="ct2-h" data-t="cH"></h2>
+        <div class="prize">100 000 ₸</div>
+        <ol><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ol>
+      </div>
+    </section>
+  </div>
+
+  <section aria-labelledby="faq-h">
+    <h2 id="faq-h" data-t="faqH"></h2>
+    <div id="faq"></div>
+  </section>
+
+  <footer data-t="foot"></footer>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-h" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const pl=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
+const T={
+ ru:{askH:"Что вы хотите сдать?",askPh:"Например, коробка",askBtn:"Проверить",
+  boardH:"Что принимают и сколько платят",boardL:"Нажмите на строку, чтобы узнать, как подготовить.",
+  ptsH:"Куда нести",hours:"Среда–воскресенье, 10:00–19:00, обед 14:00–15:00. Понедельник и вторник выходные.",
+  warn:"Не оставляйте вторсырьё у закрытой двери: это запрещено и снимают камеры. Если сомневаетесь, позвоните перед поездкой.",
+  ctH:"Если остались вопросы",callc:"Call-центр",noH:"Это не принимают",mkH:"Цифра в треугольнике",mkL:"Найдите её на дне упаковки и нажмите такую же.",
+  calcH:"Сколько я получу",calcL:"Укажите, сколько у вас набралось.",cH:"Эко-конкурс каждый месяц",
+  c1:"За месяц сдайте за один раз от 2 кг бумаги (картон не считается) или от 2 л отработанного подсолнечного масла.",
+  c2:"Заполните купон у приёмщика: ФИО, телефон, Instagram, адрес эко-пункта, номер и время записи в журнале.",
+  c3:"Снимите видео сдачи и выложите в Stories с отметкой @tazaoral и партнёров конкурса.",
+  c4:"Победителей объявляют в первую неделю следующего месяца.",faqH:"Частые вопросы",
+  foot:"Taza Qadam — независимый учебный проект. Данные с эко-пунктов «Таза Орал» на 27.11.2026. Автор: Санжар Иманғали, Уральск.",
+  route:"Маршрут в 2ГИС",perKg:"₸/кг",perL:"₸/л",free:"бесплатно",best:"выгоднее всего",prep:"Как подготовить",swap:"Обмен",sell:"Можно купить",where:"Где сдать",
+  yes:"Принимают",no:"Не принимают",chk:"Уточните у приёмщика",nf:"Такого предмета нет в нашем списке. Напишите в WhatsApp +7 777 075 33 44, там подскажут.",
+  open1:"Открыто, обед с 14:00",open2:"Открыто до 19:00",lunch:"Обед, откроются в 15:00",closed:"Закрыто, откроются ",
+  today:"сегодня в 10:00",tomorrow:"завтра в 10:00",wed:"в среду в 10:00",allPts:"Все три эко-пункта работают по одному графику",
+  money:"тенге за всё",rolls:n=>`или по обмену ${n} ${pl(n,"рулон","рулона","рулонов")} туалетной бумаги за бумагу`,soap:n=>`и ${n} ${pl(n,"брусок","бруска","брусков")} хозяйственного мыла за масло`,
+  ex:["бутылка от колы","коробка от пиццы","чек из магазина","масло после жарки","стаканчик от йогурта","банка энергетика","батарейки"],
+  mapNote:"Схема, не в масштабе",close:"Закрыть"},
+ kk:{askH:"Не тапсырғыңыз келеді?",askPh:"Мысалы, қорап",askBtn:"Тексеру",
+  boardH:"Не қабылданады, қанша төлейді",boardL:"Қалай дайындау керегін білу үшін жолды басыңыз.",
+  ptsH:"Қайда апару керек",hours:"Сәрсенбі–жексенбі, 10:00–19:00, түскі үзіліс 14:00–15:00. Дүйсенбі мен сейсенбі демалыс.",
+  warn:"Қалдықты жабық есік алдына қалдырмаңыз: бұған тыйым салынған, камера түсіреді. Күмәнданып тұрсаңыз, бармас бұрын қоңырау шалыңыз.",
+  ctH:"Сұрағыңыз болса",callc:"Call-орталық",noH:"Мыналар қабылданбайды",mkH:"Үшбұрыштағы сан",mkL:"Оны қаптаманың түбінен тауып, дәл осындайын басыңыз.",
+  calcH:"Қанша аламын",calcL:"Қанша жинағаныңызды көрсетіңіз.",cH:"Ай сайынғы эко-байқау",
+  c1:"Ай ішінде бір реттік 2 кг-нан бастап қағаз (картон есептелмейді) немесе 2 литрден бастап пайдаланылған күнбағыс майын тапсырыңыз.",
+  c2:"Қабылдаушыдан купон алып толтырыңыз: аты-жөні, телефон, Instagram, эко-пункт мекенжайы, журналдағы тіркеу нөмірі мен уақыты.",
+  c3:"Тапсыру видеосын түсіріп, @tazaoral және серіктестерді белгілеп Stories-ке салыңыз.",
+  c4:"Жеңімпаздар келесі айдың алғашқы аптасында анықталады.",faqH:"Жиі қойылатын сұрақтар",
+  foot:"Taza Qadam — тәуелсіз оқу жобасы. Деректер «Таза Орал» эко-пункттерінен, 27.11.2026. Авторы: Санжар Иманғали, Орал.",
+  route:"2ГИС-те бағыт",perKg:"₸/кг",perL:"₸/л",free:"тегін",best:"ең тиімдісі",prep:"Қалай дайындау керек",swap:"Айырбас",sell:"Сатып алуға болады",where:"Қайда тапсыру керек",
+  yes:"Қабылданады",no:"Қабылданбайды",chk:"Қабылдаушыдан нақтылаңыз",nf:"Мұндай зат біздің тізімде жоқ. WhatsApp +7 777 075 33 44 нөміріне жазыңыз, сол жерде айтып береді.",
+  open1:"Ашық, түскі үзіліс 14:00-де",open2:"19:00-ге дейін ашық",lunch:"Түскі үзіліс, 15:00-де ашылады",closed:"Жабық, ашылатын уақыты: ",
+  today:"бүгін 10:00",tomorrow:"ертең 10:00",wed:"сәрсенбі 10:00",allPts:"Үш эко-пункт те бір кестемен жұмыс істейді",
+  money:"теңге барлығы үшін",rolls:n=>`немесе қағазға ${n} орам дәретхана қағазы`,soap:n=>`және майға ${n} кесек кір сабын`,
+  ex:["сусын бөтелкесі","пицца қорабы","дүкен чегі","күнбағыс майы","йогурт стаканы","энергетик банкасы","батарея"],
+  mapNote:"Сызба, масштабсыз",close:"Жабу"}
+};
+let L="ru"; try{L=localStorage.getItem("tq-lang")||"ru"}catch(e){}
+const t=k=>T[L][k];
+const POINTS=[
+ {n:1,ru:{name:"Район ТД «Школьник»",addr:"ул. Абубакира Кердери, 133а",where:"во дворе дома"},kk:{name:"«Школьник» СҮ ауданы",addr:"Әбубәкір Кердері к-сі, 133а",where:"үйдің ауласында"},g:"70000001095820425",lat:51.214983,lon:51.376367,x:330,y:150},
+ {n:2,ru:{name:"Посёлок Зачаганск",addr:"ул. Монкеулы, 77а",where:"на парковке перед домом"},kk:{name:"Зашаған кенті",addr:"Мөңкеұлы к-сі, 77а",where:"үй алдындағы тұрақта"},g:"70000001102400896",lat:51.178805,lon:51.293657,x:74,y:255},
+ {n:3,ru:{name:"Мкр. Кадыра Мырза Али",addr:"мкр. Кадыра Мырза Али, 5/2а",where:"во дворе дома"},kk:{name:"Қадыр Мырза Әлі шағынауданы",addr:"Қадыр Мырза Әлі ш/а, 5/2а",where:"үйдің ауласында"},g:"70000001102401313",lat:51.252955,lon:51.427777,x:487,y:36}
+];
+const F=[
+ {id:"paper",c:"--paper",price:30,u:"kg",ru:{n:"Бумага",s:"тетради, газеты, журналы, листовки, офисная бумага",p:["Уберите скобы, скрепки и скотч","Бумага должна быть сухой и чистой","Чеки из термобумаги не принимают"]},kk:{n:"Қағаз",s:"дәптер, газет, журнал, парақша, кеңсе қағазы",p:["Қапсырма, қыстырғыш және скотчты алыңыз","Қағаз құрғақ әрі таза болсын","Термоқағаз чектер қабылданбайды"]},swap:{ru:"2 кг = 1 рулон туалетной бумаги",kk:"2 кг = 1 орам дәретхана қағазы"},sell:{ru:"рулон 100 ₸",kk:"1 орам 100 ₸"},g:"paper"},
+ {id:"card",c:"--paper",price:15,u:"kg",ru:{n:"Картон",s:"коробки, гофрокартон",p:["Сложите коробки плоско","Жирные части (как у коробки от пиццы) вырежьте"]},kk:{n:"Картон",s:"қораптар, гофрокартон",p:["Қораптарды жазып, жинап әкеліңіз","Майлы жерлерін (пицца қорабы сияқты) кесіп тастаңыз"]},g:"paper"},
+ {id:"books",c:"--paper",price:30,u:"kg",ru:{n:"Книги",s:"книги и учебники",p:["Хорошие книги находят нового читателя"]},kk:{n:"Кітаптар",s:"кітаптар мен оқулықтар",p:["Жақсы кітаптар жаңа оқырманын табады"]},sell:{ru:"до 5 шт: 200 ₸ за книгу · больше 5: 100 ₸/кг",kk:"5 данаға дейін: 1 кітап 200 ₸ · 5-тен көп: 100 ₸/кг"},g:"paper"},
+ {id:"pet",c:"--plastic",price:70,u:"kg",ru:{n:"ПЭТ-бутылки",s:"бутылки из-под воды и напитков, маркировка 1 PET",p:["Промойте и высушите","Снимите крышки и этикетку-плёнку","Сплющите бутылку"]},kk:{n:"ПЭТ бөтелкелер",s:"су мен сусын бөтелкелері, таңбасы 1 PET",p:["Жуып, кептіріңіз","Қақпағы мен үлдір затбелгісін алыңыз","Бөтелкені жаныштаңыз"]},g:"plastic"},
+ {id:"alu",c:"--metal",price:50,u:"kg",ru:{n:"Алюминиевые банки",s:"только банки из-под напитков: пиво, энергетики, газировка",p:["Промойте","Сплющите банку"]},kk:{n:"Алюминий банкалар",s:"тек сусын банкалары: сыра, энергетик, газдалған су",p:["Жуыңыз","Банканы жаныштаңыз"]},g:"metal"},
+ {id:"oil",c:"--oil",price:150,u:"l",ru:{n:"Отработанное подсолнечное масло",s:"после жарки и фритюра",p:["Без мусора и остатков еды","Без воды","Сильно пережжённое масло могут не принять"]},kk:{n:"Пайдаланылған күнбағыс майы",s:"қуырудан, фритюрден кейін",p:["Қоқыссыз, тамақ қалдығынсыз","Сусыз","Қатты күйген майды қабылдамауы мүмкін"]},swap:{ru:"1,5 л = 1 брусок хозяйственного мыла",kk:"1,5 л = 1 кесек кір сабын"},sell:{ru:"брусок мыла 250 ₸",kk:"1 кесек сабын 250 ₸"},g:"oil"},
+ {id:"hdpe",c:"--film",price:30,u:"kg",ru:{n:"Плотная упаковочная плёнка",s:"полиэтилен HDPE: упаковка от мебели и техники, пакеты, парниковая плёнка",p:["Плёнка должна быть чистой","Сверните в рулон или пакет"]},kk:{n:"Тығыз қаптама үлдір",s:"HDPE полиэтилен: жиһаз бен техника қаптамасы, пакеттер",p:["Үлдір таза болсын","Орап немесе пакетке салып әкеліңіз"]},g:"film"},
+ {id:"ldpe",c:"--film",price:20,u:"kg",ru:{n:"Стрейч-плёнка",s:"прозрачная тянущаяся плёнка LDPE, пищевая плёнка",p:["Чистая, без остатков еды и бумаги"]},kk:{n:"Стрейч-үлдір",s:"мөлдір созылмалы LDPE үлдір, тағамдық үлдір",p:["Таза, тамақ пен қағаз қалдығынсыз"]},g:"film"},
+ {id:"cans",c:"--plastic",price:10,u:"kg",ru:{n:"Канистры ПНД",s:"маркировка 2 HDPE: из-под воды и бытовой химии",p:["Ополосните","Канистры из-под моторного масла не принимают"]},kk:{n:"ПНД канистрлер",s:"таңбасы 2 HDPE: су мен тұрмыстық химия канистрлері",p:["Шайып алыңыз","Мотор майының канистрлері қабылданбайды"]},g:"plastic"},
+ {id:"bat",c:"--battery",price:0,u:"kg",ru:{n:"Батарейки",s:"пальчиковые, мизинчиковые, «таблетки»",p:["Принимают бесплатно","Не выбрасывайте в обычный мусор"]},kk:{n:"Батареялар",s:"саусақ, шағын және «таблетка» батареялар",p:["Тегін қабылданады","Кәдімгі қоқысқа тастамаңыз"]},g:"battery"}
+];
+const NO=[
+ {ru:["Одноразовая посуда, пенопласт, лотки для яиц, подложки для мяса","маркировка 6 PS"],kk:["Бір реттік ыдыс, пенопласт, жұмыртқа науасы, ет астына қоятын табақша","таңбасы 6 PS"]},
+ {ru:["Пищевая плёнка ПВХ, кредитные карты, косметические флаконы","маркировка 3 PVC"],kk:["ПВХ үлдір, несие карталары, косметика құтылары","таңбасы 3 PVC"]},
+ {ru:["Детские бутылочки, бутылки для кулера, медицинские контейнеры","маркировка 7 OTHER"],kk:["Балалар бөтелкесі, кулер бөтелкесі, медициналық контейнерлер","таңбасы 7 OTHER"]},
+ {ru:["Чеки из термобумаги","не перерабатываются"],kk:["Термоқағаз чектер","өңделмейді"]},
+ {ru:["Канистры из-под моторного масла","даже с маркировкой 2"],kk:["Мотор майының канистрлері","таңбасы 2 болса да"]},
+ {ru:["Бутылки из-под ряженки и похожая тара","переработчики пока не берут"],kk:["Ряженка бөтелкелері және соған ұқсас ыдыс","өңдеушілер әзірге алмайды"]}
+];
+const DICT=[
+ [["бутылк вод","бутылка от воды","газировк","лимонад","кола","пэт","pet","бөтелке","су бөтелке","сусын бөтелке"],"yes","pet"],
+ [["пивн","банка от","энергетик","алюмин","жестяная банка от напит","банка","қалбыр","сыра банка"],"yes","alu"],
+ [["консерв","жесть"],"chk",null,"В прайсе только алюминиевые банки из-под напитков. Консервные банки уточните на месте.","Прайста тек сусын банкалары бар. Консерві банкаларын орнында нақтылаңыз."],
+ [["газет","журнал","тетрад","листовк","бумаг","а4","дәптер","газет","қағаз","парақ"],"yes","paper"],
+ [["коробк","картон","гофр","қорап"],"yes","card"],
+ [["пицц"],"yes","card","Сдавайте как картон, жирные части вырежьте.","Картон ретінде тапсырыңыз, майлы жерін кесіп тастаңыз."],
+ [["книг","учебник","кітап","оқулық"],"yes","books"],
+ [["чек"],"no",null,"Чеки печатают на термобумаге, она не перерабатывается.","Чектер термоқағазға басылады, ол өңделмейді."],
+ [["масло подсолн","отработанное масло","фритюр","растительное масло","май","күнбағыс"],"yes","oil"],
+ [["моторн","машинное масло","мотор май"],"no",null,"Моторное масло и канистры из-под него не принимают.","Мотор майы мен оның канистрлері қабылданбайды."],
+ [["канистр","бытовой хим","5 литр","5л","5 л"],"yes","cans"],
+ [["шампун","гель для душа","моющ","средство для посуды","сусабын"],"chk","cans","Если на дне маркировка 2 (HDPE), несите вместе с канистрами ПНД. Другую маркировку уточните.","Түбінде 2 (HDPE) таңбасы болса, ПНД канистрлермен бірге әкеліңіз. Басқа таңбаны нақтылаңыз."],
+ [["стрейч","пищевая плёнк","пищевая пленк","созылмалы"],"yes","ldpe"],
+ [["упаковочн","плёнк","пленк","полиэтилен","пакет","парников","үлдір"],"yes","hdpe"],
+ [["батарей","батарейк","батарея","пальчик"],"yes","bat"],
+ [["аккумулятор телефон","аккумулятор от телефон","павербанк","power bank"],"chk",null,"Аккумуляторы от телефонов и павербанки уточните на месте.","Телефон аккумуляторы мен павербанктерді орнында нақтылаңыз."],
+ [["одноразов","пенопласт","лоток для яиц","лоток от яиц","подложк","стаканчик для кофе","бір реттік","пенопласт"],"no",null,"Это полистирол, маркировка 6 PS. Его не принимают.","Бұл полистирол, таңбасы 6 PS. Қабылданбайды."],
+ [["йогурт","сметан","стаканчик"],"chk",null,"Обычно это маркировка 5 PP. В прайсе её нет, уточните на месте.","Әдетте бұл 5 PP таңбасы. Прайста жоқ, орнында нақтылаңыз."],
+ [["ряженк","кефир","кисломолоч","айран"],"no",null,"Бутылки из-под ряженки и похожую тару переработчики сейчас не берут.","Ряженка бөтелкесі сияқты ыдысты өңдеушілер қазір алмайды."],
+ [["молок","сүт"],"chk",null,"Бутылки из-под молока часто HDPE 2, но ряженку и кисломолочку не берут. Покажите на месте.","Сүт бөтелкелері көбіне HDPE 2, бірақ ряженка ыдысы алынбайды. Орнында көрсетіңіз."],
+ [["крышк","қақпақ"],"chk",null,"Крышки снимите с бутылок. Их можно сдать отдельно, уточните у приёмщика.","Қақпақтарды бөтелкеден алыңыз. Бөлек тапсыруға болады, қабылдаушыдан сұраңыз."],
+ [["стекл","шиша","банка стеклян"],"no",null,"Стекло в эко-пунктах сейчас не принимают.","Шыны қазір эко-пункттерде қабылданбайды."],
+ [["тетрапак","сок в коробк","молоко в коробк"],"no",null,"Тетрапак (коробки от сока и молока) не входит в список фракций.","Тетрапак (шырын мен сүт қораптары) тізімде жоқ."],
+ [["фольг"],"chk",null,"Фольги нет в прайсе. Уточните на месте.","Фольга прайста жоқ. Орнында нақтылаңыз."],
+ [["аэрозол","баллончик","дезодорант"],"no",null,"Баллончиков нет в прайсе эко-пункта.","Баллондар эко-пункт прайсында жоқ."],
+ [["лампочк","лампа","градусник","ртут"],"no",null,"Лампы и градусники опасны, их не принимают в эко-пункте.","Шамдар мен термометрлер қауіпті, эко-пунктте қабылданбайды."],
+ [["одежд","текстил","обув","киім"],"no",null,"Одежду и обувь эко-пункт не принимает.","Киім мен аяқ киімді эко-пункт қабылдамайды."],
+ [["кредитн","карт","оконн","пвх"],"no",null,"Это ПВХ, маркировка 3. Не принимают.","Бұл ПВХ, таңбасы 3. Қабылданбайды."],
+ [["кулер","детская бутыл"],"no",null,"Маркировка 7 OTHER. Не принимают.","Таңбасы 7 OTHER. Қабылданбайды."]
+];
+const QEX={ru:["бутылка от колы","коробка от пиццы","чек из магазина","масло после жарки","стаканчик от йогурта","банка энергетика","бутылка от шампуня","батарейки"],kk:["сусын бөтелкесі","қорап","дүкен чегі","күнбағыс майы","йогурт стаканы","энергетик банкасы","сусабын құтысы","батарея"]};
+
+const MK=[
+ {c:"1",code:"PET",v:"yes",f:"pet",ru:"ПЭТ: бутылки от воды, газировки, бытовой химии, прозрачные контейнеры.",kk:"ПЭТ: су, газдалған сусын, тұрмыстық химия бөтелкелері."},
+ {c:"2",code:"HDPE",v:"yes",f:"cans",ru:"Плотный пластик: канистры из-под воды и бытовой химии. Канистры от моторного масла не берут, молочные бутылки уточните.",kk:"Тығыз пластик: су мен тұрмыстық химия канистрлері. Мотор майының канистрі алынбайды, сүт бөтелкелерін нақтылаңыз."},
+ {c:"3",code:"PVC",v:"no",ru:"ПВХ: пищевая плёнка ПВХ, карты, оконные рамы, флаконы косметики. Не принимают.",kk:"ПВХ: ПВХ үлдір, карталар, терезе жақтаулары, косметика құтылары. Қабылданбайды."},
+ {c:"4",code:"LDPE",v:"yes",f:"ldpe",ru:"Мягкий полиэтилен: стрейч-плёнка, пакеты, пузырчатая плёнка. Сдавайте чистыми.",kk:"Жұмсақ полиэтилен: стрейч-үлдір, пакеттер, көпіршікті үлдір. Таза күйінде тапсырыңыз."},
+ {c:"5",code:"PP",v:"chk",ru:"Полипропилен: стаканчики от йогурта и сметаны, пакеты от круп. В прайсе его нет, уточните на месте.",kk:"Полипропилен: йогурт пен қаймақ стакандары, жарма пакеттері. Прайста жоқ, орнында нақтылаңыз."},
+ {c:"6",code:"PS",v:"no",ru:"Полистирол: одноразовая посуда, пенопласт, лотки для яиц и подложки для мяса. Не принимают.",kk:"Полистирол: бір реттік ыдыс, пенопласт, жұмыртқа науасы, ет табақшасы. Қабылданбайды."},
+ {c:"7",code:"OTHER",v:"no",ru:"Прочие пластики: бутылки для кулера, детские бутылочки, медицинские контейнеры. Не принимают.",kk:"Басқа пластиктер: кулер бөтелкесі, балалар бөтелкесі, медициналық контейнер. Қабылданбайды."},
+ {c:"20–22",code:"PAP",v:"yes",f:"paper",ru:"Бумага и картон. Сдавайте раздельно: бумага 30 ₸/кг, картон 15 ₸/кг.",kk:"Қағаз бен картон. Бөлек тапсырыңыз: қағаз 30 ₸/кг, картон 15 ₸/кг."},
+ {c:"41",code:"ALU",v:"yes",f:"alu",ru:"Алюминий: банки из-под напитков. Промойте и сплющите.",kk:"Алюминий: сусын банкалары. Жуып, жаныштаңыз."},
+ {c:"40",code:"FE",v:"chk",ru:"Жесть: консервные банки, крышки для закатки. В прайсе только алюминиевые банки, уточните на месте.",kk:"Қаңылтыр: консерві банкалары, тұздау қақпақтары. Прайста тек алюминий банкалар, орнында нақтылаңыз."}
+];
+const FAQ=[
+ {ru:["Приехал, а закрыто. Что делать?",`<p>Сверьтесь с графиком: среда–воскресенье 10:00–19:00, обед 14:00–15:00, понедельник и вторник выходные. Если в рабочее время закрыто, позвоните в call-центр 8 (7112) 241 774 или напишите в WhatsApp +7 777 075 33 44.</p><p><b>Не оставляйте вторсырьё у двери.</b> Это запрещено и фиксируется камерами, а мешки у входа никто не примет.</p>`],
+  kk:["Келдім, бірақ жабық. Не істеу керек?",`<p>Кестені тексеріңіз: сәрсенбі–жексенбі 10:00–19:00, түскі үзіліс 14:00–15:00, дүйсенбі мен сейсенбі демалыс. Жұмыс уақытында жабық болса, call-орталыққа 8 (7112) 241 774 қоңырау шалыңыз немесе WhatsApp +7 777 075 33 44 нөміріне жазыңыз.</p><p><b>Қалдықты есік алдына қалдырмаңыз.</b> Бұған тыйым салынған және бейнебақылау тіркейді.</p>`]},
+ {ru:["Как подготовить вторсырьё, чтобы приняли быстро?",`<ul><li>Бумагу и картон несите отдельно: у них разная цена.</li><li>Картон сложите плоско, уберите скотч, скобы и жирные куски.</li><li>Бутылки промойте, снимите крышки и сплющите.</li><li>Банки промойте и сплющите.</li><li>Масло перелейте в закрытую бутылку, без воды и остатков еды.</li><li>Плёнку и пакеты сдавайте чистыми и сухими.</li></ul><p>Чем лучше рассортировано, тем быстрее взвесят и заплатят.</p>`],
+  kk:["Тез қабылдауы үшін шикізатты қалай дайындау керек?",`<ul><li>Қағаз бен картонды бөлек әкеліңіз: бағасы әртүрлі.</li><li>Картонды жазып жинаңыз, скотч, қапсырма және майлы жерлерін алыңыз.</li><li>Бөтелкелерді жуып, қақпағын алып, жаныштаңыз.</li><li>Банкаларды жуып, жаныштаңыз.</li><li>Майды жабық бөтелкеге құйыңыз, сусыз әрі тамақ қалдығынсыз.</li><li>Үлдір мен пакетті таза әрі құрғақ күйінде тапсырыңыз.</li></ul><p>Неғұрлым жақсы сұрыпталса, соғұрлым тез өлшеп, ақшасын береді.</p>`]},
+ {ru:["Нужно ли мыть бутылки и банки?",`<p>Да. Промойте и высушите, снимите крышки. Грязную тару переработчики не берут.</p>`],
+  kk:["Бөтелке мен банканы жуу керек пе?",`<p>Иә. Жуып, кептіріп, қақпағын алыңыз. Лас ыдысты өңдеушілер алмайды.</p>`]},
+ {ru:["Почему не берут бутылки из-под ряженки?",`<p>Переработчики сейчас не принимают эту тару, поэтому эко-пункт тоже не может её взять.</p>`],
+  kk:["Неге ряженка бөтелкесін алмайды?",`<p>Өңдеушілер қазір мұндай ыдысты қабылдамайды, сондықтан эко-пункт те ала алмайды.</p>`]},
+ {ru:["Картон засчитывается в эко-конкурсе?",`<p>Нет. Для конкурса нужно сдать за один раз от 2 кг бумаги или от 2 л отработанного подсолнечного масла. Условия ниже, в разделе про конкурс.</p>`],
+  kk:["Эко-байқауға картон есептеле ме?",`<p>Жоқ. Байқау үшін бір реттік 2 кг-нан бастап қағаз немесе 2 литрден бастап пайдаланылған күнбағыс майын тапсыру керек. Шарттары төменде, байқау бөлімінде.</p>`]},
+ {ru:["Можно получить товар вместо денег?",`<p>Да, есть обмен: 2 кг бумаги = 1 рулон туалетной бумаги, 1,5 л масла = 1 брусок хозяйственного мыла.</p>`],
+  kk:["Ақшаның орнына тауар алуға бола ма?",`<p>Иә, айырбас бар: 2 кг қағаз = 1 орам дәретхана қағазы, 1,5 л май = 1 кесек кір сабын.</p>`]},
+ {ru:["Какое масло принимают?",`<p>Только отработанное подсолнечное масло, без воды и мусора. Сильно пережжённое могут не принять. Моторное масло не принимают.</p>`],
+  kk:["Қандай май қабылданады?",`<p>Тек пайдаланылған күнбағыс майы, сусыз және қоқыссыз. Қатты күйгенін қабылдамауы мүмкін. Мотор майы қабылданбайды.</p>`]},
+ {ru:["Сколько дадут за пакет бутылок?",`<p>Примерно: 100 бутылок по 0,5–1,5 л весят около 3 кг, это около 210 ₸. Свой объём можно посчитать в разделе «Сколько я получу».</p>`],
+  kk:["Бір пакет бөтелкеге қанша береді?",`<p>Шамамен: 0,5–1,5 л-лік 100 бөтелке 3 кг-дай тартады, бұл 210 ₸ шамасы. Өз көлеміңізді «Қанша аламын» бөлімінде есептеңіз.</p>`]},
+ {ru:["Куда потом идёт вторсырьё?",`<p>Бумага превращается в туалетную бумагу, масло в хозяйственное мыло. Оба товара можно купить или получить по обмену прямо в эко-пункте. Книги продают новым читателям.</p>`],
+  kk:["Шикізат кейін қайда кетеді?",`<p>Қағаздан дәретхана қағазы, майдан кір сабын жасалады. Екеуін де эко-пункттің өзінен сатып алуға немесе айырбастауға болады. Кітаптар жаңа оқырмандарға сатылады.</p>`]}
+];
+
+let active=1;
+const ICON={
+ paper:'<path d="M8 3h11l5 5v21H8z"/><path d="M19 3v5h5M12 14h8M12 18h8M12 22h6"/>',
+ card:'<path d="M4 11 16 5l12 6v13l-12 6-12-6z"/><path d="M4 11l12 6 12-6M16 17v13"/>',
+ books:'<path d="M5 6h7v21H5zM12 6h7v21h-7z"/><path d="m21 7 6-1.5 4 20-6 1.5z" transform="translate(-3 0)"/>',
+ pet:'<path d="M13 3h6v4l2 3v17a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V10l2-3z"/><path d="M11 15h10M11 21h10"/>',
+ alu:'<path d="M9 6c0-1.5 3-2.5 7-2.5s7 1 7 2.5v20c0 1.5-3 2.5-7 2.5s-7-1-7-2.5z"/><path d="M9 6c0 1.5 3 2.5 7 2.5s7-1 7-2.5"/>',
+ oil:'<path d="M16 4s-8 9-8 15a8 8 0 0 0 16 0c0-6-8-15-8-15z"/><path d="M12.5 20a3.5 3.5 0 0 0 3.5 3.5"/>',
+ hdpe:'<rect x="5" y="8" width="17" height="17" rx="2"/><path d="M22 12h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3M9 13h9M9 18h9"/>',
+ ldpe:'<circle cx="11" cy="16" r="6"/><circle cx="11" cy="16" r="2"/><path d="M11 10h15v12H11"/>',
+ cans:'<path d="M8 9h14l3 4v14a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10z"/><path d="M12 9V5h6v4M7 16h18"/>',
+ bat:'<rect x="9" y="7" width="14" height="22" rx="2"/><path d="M13 7V4h6v3M16 13v6M13 16h6"/>'
+};
+const svgI=id=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]||ICON.paper}</svg>`;
+const fmt=n=>Math.round(n).toLocaleString("ru-RU");
+const unit=f=>f.u==="l"?t("perL"):t("perKg");
+
+// ---- time in Uralsk (UTC+5)
+function oralNow(){const d=new Date(Date.now()+5*3600e3);return{dow:(d.getUTCDay()+6)%7,min:d.getUTCHours()*60+d.getUTCMinutes()}}
+function state(){const {dow,min}=oralNow();if(dow<2)return"closed";if(min>=600&&min<840)return"open1";if(min>=840&&min<900)return"lunch";if(min>=900&&min<1140)return"open2";return"closed"}
+function nextOpen(){const {dow,min}=oralNow();if(dow>=2&&min<600)return t("today");
+ for(let i=1;i<8;i++){const d=(dow+i)%7;if(d>=2)return i===1?t("tomorrow"):t("wed")}return t("tomorrow")}
+function renderBand(){const s=state();const cls=s.startsWith("open")?"open":s;
+ document.getElementById("band").innerHTML=`<span class="dot ${cls}" aria-hidden="true"></span><strong>${s==="closed"?t("closed")+nextOpen():t(s)}</strong><span>${t("allPts")}</span>`}
+
+// ---- map
+const USE_LF=!!(window.L&&window.L.map)&&(/github\.io$/.test(location.hostname)||location.protocol==="file:"||location.hostname==="localhost");
+let lmap=null;
+function fitAll(){if(!lmap)return;lmap.invalidateSize();lmap.fitBounds(POINTS.map(p=>[p.lat,p.lon]),{padding:[36,36]})}
+function pick(n,scroll){active=n;if(lmap){const p=POINTS.find(x=>x.n===n);lmap.panTo([p.lat,p.lon])}renderMap();renderPoints();if(scroll){const el=document.getElementById("p"+n);if(el)el.scrollIntoView({behavior:"smooth",block:"nearest"})}}
+function renderMap(){const m=document.getElementById("map");
+ if(USE_LF){if(!lmap){m.innerHTML='<div id="lmap"></div>';const LF=window.L;lmap=LF.map("lmap",{scrollWheelZoom:false});lmap.attributionControl.setPrefix(false);
+   LF.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(lmap);
+   POINTS.forEach(p=>{const mk=LF.marker([p.lat,p.lon],{icon:LF.divIcon({className:"",html:`<div class="lpin" id="lp${p.n}">${p.n}</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(lmap);mk.on("click",()=>pick(p.n,true))});
+   fitAll();[200,800].forEach(ms=>setTimeout(fitAll,ms));window.addEventListener("resize",()=>setTimeout(fitAll,150))}
+  POINTS.forEach(p=>{const el=document.getElementById("lp"+p.n);if(el)el.classList.toggle("on",p.n===active)});return}
+ m.innerHTML=`<svg viewBox="0 0 560 290" role="img" aria-label="${t("mapNote")}"><rect width="560" height="290" fill="#F2F5F1"/>
+  <path d="M0 230 C110 200 160 250 250 215 S420 170 560 205" fill="none" stroke="#BFD3E8" stroke-width="14" stroke-linecap="round"/>
+  <text x="300" y="275" text-anchor="middle" font-family="Golos Text,sans-serif" font-size="13" font-weight="600" fill="#506459">Орал</text>
+  ${POINTS.map(p=>`<g class="pt-svg" data-n="${p.n}" tabindex="0" role="button" aria-label="${p[L].name}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="17" fill="${p.n===active?"#15372A":"#1F7A4B"}" stroke="#fff" stroke-width="3"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-family="Golos Text,sans-serif" font-weight="700" font-size="15" fill="#fff">${p.n}</text></g>`).join("")}
+ </svg>`;
+ m.querySelectorAll(".pt-svg").forEach(g=>{const go=()=>pick(+g.dataset.n,true);g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})})}
+function renderPoints(){document.getElementById("points").innerHTML=POINTS.map(p=>`<article class="pt ${p.n===active?"active":""}" id="p${p.n}">
+  <button class="pin" type="button" data-n="${p.n}" aria-label="${p[L].name}">${p.n}</button>
+  <div><h3>${p[L].name}</h3><p class="addr">${p[L].addr}, ${p[L].where}</p>
+  <a class="btn btn-line" href="https://2gis.kz/uralsk/geo/${p.g}" target="_blank" rel="noopener">${t("route")}</a></div></article>`).join("");
+ document.querySelectorAll("#points .pin").forEach(b=>b.onclick=()=>pick(+b.dataset.n,false))}
+
+// ---- price board + sheet
+function priceHTML(f,cls){return f.price===0?`<span class="${cls}">${t("free")}</span>`:`<span class="${cls}">${f.price}<small>${unit(f)}</small></span>`}
+function renderBoard(){document.getElementById("board").innerHTML=F.map(f=>`<button class="row ${f.id==="oil"?"best":""} ${f.price===0?"free":""}" type="button" data-id="${f.id}">
+  <span class="ic">${svgI(f.id)}</span><span class="nm">${f[L].n}${f.id==="oil"?`<br><span class="tag">${t("best")}</span>`:""}</span>${priceHTML(f,"pr")}</button>`).join("");
+ document.querySelectorAll("#board .row").forEach(b=>b.onclick=()=>openSheet(b.dataset.id,b))}
+let lastFocus=null;
+function openSheet(id,from){const f=F.find(x=>x.id===id);const x=f[L];lastFocus=from||null;const sh=document.getElementById("sheet");
+ sh.innerHTML=`<div class="grab"></div><div class="top"><div><h2 id="sh-h">${x.n}</h2><p class="lead">${x.s}</p></div><button class="x" type="button" aria-label="${t("close")}">×</button></div>
+  <div style="margin-top:12px">${priceHTML(f,"pr")}</div>
+  <h3 style="margin-top:18px">${t("prep")}</h3><ul>${x.p.map(s=>`<li>${s}</li>`).join("")}</ul>
+  ${f.swap?`<p class="swap" style="margin-top:14px"><b>${t("swap")}:</b> ${f.swap[L]}</p>`:""}${f.sell?`<p class="swap" style="margin-top:8px"><b>${t("sell")}:</b> ${f.sell[L]}</p>`:""}
+  <button class="btn btn-go" type="button" style="margin-top:18px;width:100%" id="sh-go">${t("where")}</button>`;
+ sh.hidden=false;document.getElementById("scrim").hidden=false;document.body.style.overflow="hidden";
+ sh.querySelector(".x").onclick=closeSheet;sh.querySelector("#sh-go").onclick=()=>{closeSheet();document.getElementById("points-sec").scrollIntoView({behavior:"smooth"})};
+ sh.querySelector(".x").focus()}
+function closeSheet(){document.getElementById("sheet").hidden=true;document.getElementById("scrim").hidden=true;document.body.style.overflow="";if(lastFocus)lastFocus.focus()}
+document.getElementById("scrim").onclick=closeSheet;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("sheet").hidden)closeSheet()});
+
+// ---- ask
+function lookup(q){q=q.toLowerCase().replace(/ё/g,"е").trim();if(!q)return null;let best=null,bl=0;
+ for(const d of DICT){for(const k of d[0]){const kk=k.replace(/ё/g,"е");if(q.includes(kk)&&kk.length>bl){best=d;bl=kk.length}}}return best}
+function renderAnswer(q){const a=document.getElementById("answer");if(!q||!q.trim()){a.hidden=true;return}a.hidden=false;
+ const d=lookup(q);if(!d){a.className="answer v-chk";a.innerHTML=`<p class="verdict">${t("chk")}</p><p>${t("nf")}</p>`;return}
+ const [,v,fid,nru,nkk]=d;const f=F.find(x=>x.id===fid);const note=L==="ru"?nru:nkk;
+ a.className="answer v-"+v;
+ a.innerHTML=`<p class="verdict">${t(v)}</p>${f?`<div class="meta"><b style="font-size:18px">${f[L].n}</b>${f.price?`<span class="mk-price">${f.price}<small style="font-family:var(--sans);font-size:13px;color:var(--ink-2)">${unit(f)}</small></span>`:""}</div>`:""}
+  ${note?`<p>${note}</p>`:f?`<p>${f[L].p[0]}</p>`:""}
+  ${f?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn btn-line" type="button" id="a-more">${t("prep")}</button>${v!=="no"?`<button class="btn btn-go" type="button" id="a-where" style="height:52px">${t("where")}</button>`:""}</div>`:""}`;
+ const m=document.getElementById("a-more");if(m)m.onclick=()=>openSheet(fid,m);
+ const w=document.getElementById("a-where");if(w)w.onclick=()=>document.getElementById("points-sec").scrollIntoView({behavior:"smooth"})}
+function renderChips(){document.getElementById("qchips").innerHTML=t("ex").map(x=>`<button class="chip" type="button">${x}</button>`).join("");
+ document.querySelectorAll("#qchips .chip").forEach(b=>b.onclick=()=>{document.getElementById("q").value=b.textContent;renderAnswer(b.textContent)})}
+document.getElementById("askForm").addEventListener("submit",e=>{e.preventDefault();const q=document.getElementById("q");renderAnswer(q.value);q.blur()});
+
+// ---- refused
+function renderNo(){document.getElementById("nolist").innerHTML=NO.map(n=>`<div class="no"><i aria-hidden="true">×</i><div>${n[L][0]}<small>${n[L][1]}</small></div></div>`).join("")}
+
+// ---- markings
+let mkSel=null;
+function tri(n){return `<svg viewBox="0 0 46 42" aria-hidden="true"><path d="M23 3 L43 38 H3 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="15 4"/><text x="23" y="32" text-anchor="middle" font-family="Golos Text,sans-serif" font-weight="700" font-size="${n.length>2?9:15}" fill="currentColor">${n}</text></svg>`}
+function renderMarks(){document.getElementById("marks").innerHTML=MK.map((m,i)=>`<button class="mk" type="button" data-i="${i}" aria-pressed="${mkSel===i}">${tri(m.c)}<span>${m.code}</span></button>`).join("");
+ document.querySelectorAll("#marks .mk").forEach(b=>b.onclick=()=>{mkSel=+b.dataset.i;renderMarks()});
+ const r=document.getElementById("mkres");if(mkSel===null){r.innerHTML="";return}const m=MK[mkSel];const f=F.find(x=>x.id===m.f);
+ r.innerHTML=`<div class="mkres v-${m.v}"><b class="st">${m.c} ${m.code}: ${t(m.v)}</b><p>${m[L]}</p>${f&&f.price?`<p><b>${f[L].n}</b>, ${f.price} ${unit(f)}</p>`:""}</div>`}
+
+// ---- calculator
+const CIN=[["paper",{ru:"Бумага, кг",kk:"Қағаз, кг"},5,30],["card",{ru:"Картон, кг",kk:"Картон, кг"},3,15],["pet",{ru:"Бутылки, кг",kk:"Бөтелкелер, кг"},2,70],["alu",{ru:"Банки, кг",kk:"Банкалар, кг"},1,50],["oil",{ru:"Масло, л",kk:"Май, л"},3,150]];
+let vals={};CIN.forEach(c=>vals[c[0]]=c[2]);
+function renderCalc(){document.getElementById("inputs").innerHTML=CIN.map(([id,n])=>`<label for="c-${id}">${n[L]}<span class="stepper"><button type="button" data-id="${id}" data-d="-1" aria-label="−1">−</button><input id="c-${id}" type="number" inputmode="decimal" min="0" step="1" value="${vals[id]}"><button type="button" data-id="${id}" data-d="1" aria-label="+1">+</button></span></label>`).join("");
+ CIN.forEach(([id])=>document.getElementById("c-"+id).addEventListener("input",e=>{vals[id]=Math.max(0,parseFloat(e.target.value)||0);renderMoney()}));
+ document.querySelectorAll(".stepper button").forEach(b=>b.onclick=()=>{const id=b.dataset.id;vals[id]=Math.max(0,(vals[id]||0)+ +b.dataset.d);document.getElementById("c-"+id).value=vals[id];renderMoney()});renderMoney()}
+function renderMoney(){let s=0;CIN.forEach(([id,,,p])=>s+=vals[id]*p);
+ const parts=[];const r=Math.floor(vals.paper/2),so=Math.floor(vals.oil/1.5);if(r)parts.push(t("rolls")(r));if(so)parts.push(t("soap")(so));
+ document.getElementById("money").innerHTML=`<span class="big">${fmt(s)} ₸</span><span>${t("money")}</span>${parts.length?`<p>${parts.join(", ")}</p>`:""}`}
+
+// ---- faq
+function renderFaq(){document.getElementById("faq").innerHTML=FAQ.map((q,i)=>`<details class="q"${i===0?" open":""}><summary>${q[L][0]}</summary><div class="a">${q[L][1]}</div></details>`).join("")}
+
+function applyLang(){document.documentElement.lang=L;
+ document.querySelectorAll("[data-t]").forEach(el=>el.textContent=t(el.dataset.t));
+ document.querySelectorAll("[data-ph]").forEach(el=>el.placeholder=t(el.dataset.ph));
+ document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===L));
+ renderBand();renderChips();renderAnswer(document.getElementById("q").value);renderBoard();renderMap();renderPoints();renderNo();renderMarks();renderCalc();renderFaq();
+ if(!document.getElementById("sheet").hidden)closeSheet()}
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem("tq-lang",L)}catch(e){}applyLang()});
+applyLang();setInterval(renderBand,60000);
+</script>
