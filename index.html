@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Taza Qadam</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Куда сдать вторсырьё в Уральске: эко-пункты, график, цены и правила приёма.">
@@ -70,6 +75,9 @@ form.ask input::placeholder{color:#8A9A91}
 .chip{flex:none;border:1.5px solid var(--rule);background:var(--board);border-radius:999px;padding:9px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
 .answer{border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .answer.v-yes{background:var(--ok-bg)} .answer.v-no{background:var(--red-bg)} .answer.v-chk{background:var(--amber-bg)}
+#points-sec{scroll-margin-top:84px}
+form.ask input::-webkit-search-cancel-button{display:none}
+@media (max-width:480px){form.ask input{padding:0 12px;font-size:17px}form.ask .btn-go{padding:0 14px}}
 .answer.v-ai{background:var(--board);border:2px solid var(--green)}
 .ai-text{font-size:18px;white-space:pre-line}
 .answer.v-ai small{color:var(--ink-2);font-size:14px;line-height:1.4}
@@ -176,6 +184,8 @@ details.q .a ul{margin:0;padding-left:20px}
  @media (min-width:700px){.sheet{animation:up2 .22s ease-out}@keyframes up2{from{transform:translate(-50%,30px);opacity:.6}}}}
 footer{color:var(--ink-2);font-size:14px;padding-block:10px 30px}
 </style>
+</head>
+<body>
 
 <header>
   <div class="wrap">
@@ -486,11 +496,11 @@ const isQuestion=q=>/\?/.test(q)||norm(q).split(" ").length>4||/^(как|где|
 const isDirty=q=>/ (грязн|немыт|невымыт|испачкан|жуылмаған|кірлеген|ластанған)| лас | кір (?!сабын|жу)/.test(" "+norm(q)+" ");
 let aiSeq=0;
 async function askAI(q){const a=document.getElementById("answer"),id=++aiSeq;a.hidden=false;a.className="answer v-ai";a.innerHTML='<p class="ai-text"></p>';
- const put=(txt,by)=>{if(id!==aiSeq)return;a.querySelector(".ai-text").textContent=txt;a.setAttribute("aria-busy","false");if(by){const s=document.createElement("small");s.textContent=t("aiBy");a.append(s)}};
+ const put=(txt,by)=>{if(id!==aiSeq)return;a.querySelector(".ai-text").textContent=txt;a.setAttribute("aria-busy","false");if(by){const s=document.createElement("small");s.textContent=(T[by]||T[L]).aiBy;a.append(s)}};
  a.setAttribute("aria-busy","true");a.querySelector(".ai-text").textContent=t("aiWait");
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
  try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:q.slice(0,300),lang:L}),signal:ctl.signal});
-  const j=await r.json();if(j.answer)put(j.answer,true);else put(t(r.status===429?"aiLim":"aiErr"))}catch(e){put(t("aiErr"))}finally{clearTimeout(tm)}}
+  const j=await r.json();if(j.answer)put(j.answer,j.lang||L);else put(t(r.status===429?"aiLim":"aiErr"))}catch(e){put(t("aiErr"))}finally{clearTimeout(tm)}}
 function renderAnswer(q,byUser){const a=document.getElementById("answer");aiSeq++;a.removeAttribute("aria-busy");if(!q||!q.trim()){a.hidden=true;return}
  const d=lookup(q);
  if(isDirty(q)&&(!d||(d[1]!=="no"&&d[2]!=="oil"))){a.hidden=false;a.className="answer v-no";a.innerHTML='<p class="verdict">'+t("dirtyH")+'</p><p>'+t("dirtyP")+'</p>';return}
@@ -540,3 +550,6 @@ function applyLang(){document.documentElement.lang=L;
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem("tq-lang",L)}catch(e){}applyLang()});
 applyLang();setInterval(renderBand,60000);
 </script>
+
+</body>
+</html>
