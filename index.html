@@ -70,6 +70,10 @@ form.ask input::placeholder{color:#8A9A91}
 .chip{flex:none;border:1.5px solid var(--rule);background:var(--board);border-radius:999px;padding:9px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
 .answer{border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .answer.v-yes{background:var(--ok-bg)} .answer.v-no{background:var(--red-bg)} .answer.v-chk{background:var(--amber-bg)}
+.answer.v-ai{background:var(--board);border:2px solid var(--green)}
+.ai-text{font-size:18px;white-space:pre-line}
+.answer.v-ai small{color:var(--ink-2);font-size:14px;line-height:1.4}
+.answer[aria-busy="true"] .ai-text{color:var(--ink-2)}
 .verdict{font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px}
 .v-yes .verdict{color:var(--green)} .v-no .verdict{color:var(--red)} .v-chk .verdict{color:var(--amber)}
 .answer .meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
@@ -197,7 +201,7 @@ footer{color:var(--ink-2);font-size:14px;padding-block:10px 30px}
           <button class="btn btn-go" type="submit" data-t="askBtn"></button>
         </form>
         <div class="chips" id="qchips"></div>
-        <div id="answer" hidden></div>
+        <div id="answer" aria-live="polite" hidden></div>
       </section>
 
       <section aria-labelledby="board-h">
@@ -275,6 +279,7 @@ const T={
   c2:"Заполните купон у приёмщика: ФИО, телефон, Instagram, адрес эко-пункта, номер и время записи в журнале.",
   c3:"Снимите видео сдачи и выложите в Stories с отметкой @tazaoral и партнёров конкурса.",
   c4:"Победителей объявляют в первую неделю следующего месяца.",faqH:"Частые вопросы",
+  aiBy:"Ответ ИИ-помощника по правилам эко-пункта. Он может ошибиться, важное уточняйте у приёмщика.",aiWait:"Ищу в правилах эко-пункта…",aiErr:"Помощник сейчас не отвечает. Попробуйте позже или напишите в WhatsApp +7 777 075 33 44.",aiLim:"Слишком много вопросов подряд. Подождите минуту.",askPhAi:"Предмет или вопрос",aiEx:["сколько дадут за 5 кг бумаги?","можно сдать грязный пакет?"],
   foot:"Taza Qadam — независимый учебный проект. Данные с эко-пунктов «Таза Орал» на 27.11.2026. Автор: Санжар Иманғали, Уральск.",
   route:"Маршрут в 2ГИС",perKg:"₸/кг",perL:"₸/л",free:"бесплатно",best:"выгоднее всего",prep:"Как подготовить",swap:"Обмен",sell:"Можно купить",where:"Где сдать",
   yes:"Принимают",no:"Не принимают",chk:"Уточните у приёмщика",nf:"Такого предмета нет в нашем списке. Напишите в WhatsApp +7 777 075 33 44, там подскажут.",
@@ -293,6 +298,7 @@ const T={
   c2:"Қабылдаушыдан купон алып толтырыңыз: аты-жөні, телефон, Instagram, эко-пункт мекенжайы, журналдағы тіркеу нөмірі мен уақыты.",
   c3:"Тапсыру видеосын түсіріп, @tazaoral және серіктестерді белгілеп Stories-ке салыңыз.",
   c4:"Жеңімпаздар келесі айдың алғашқы аптасында анықталады.",faqH:"Жиі қойылатын сұрақтар",
+  aiBy:"ЖИ-көмекшінің жауабы, эко-пункт ережелеріне сүйенген. Қателесуі мүмкін, маңыздысын қабылдаушыдан нақтылаңыз.",aiWait:"Эко-пункт ережелерінен іздеп жатырмын…",aiErr:"Көмекші қазір жауап бермей тұр. Кейінірек көріңіз немесе WhatsApp +7 777 075 33 44 нөміріне жазыңыз.",aiLim:"Сұрақ тым көп болды. Бір минут күте тұрыңыз.",askPhAi:"Зат немесе сұрақ",aiEx:["5 кг қағазға қанша береді?","кір пакетті тапсыруға бола ма?"],
   foot:"Taza Qadam — тәуелсіз оқу жобасы. Деректер «Таза Орал» эко-пункттерінен, 27.11.2026. Авторы: Санжар Иманғали, Орал.",
   route:"2ГИС-те бағыт",perKg:"₸/кг",perL:"₸/л",free:"тегін",best:"ең тиімдісі",prep:"Қалай дайындау керек",swap:"Айырбас",sell:"Сатып алуға болады",where:"Қайда тапсыру керек",
   yes:"Қабылданады",no:"Қабылданбайды",chk:"Қабылдаушыдан нақтылаңыз",nf:"Мұндай зат біздің тізімде жоқ. WhatsApp +7 777 075 33 44 нөміріне жазыңыз, сол жерде айтып береді.",
@@ -330,34 +336,36 @@ const NO=[
  {ru:["Бутылки из-под ряженки и похожая тара","переработчики пока не берут"],kk:["Ряженка бөтелкелері және соған ұқсас ыдыс","өңдеушілер әзірге алмайды"]}
 ];
 const DICT=[
- [["бутылк вод","бутылка от воды","газировк","лимонад","кола","пэт","pet","бөтелке","су бөтелке","сусын бөтелке"],"yes","pet"],
- [["пивн","банка от","энергетик","алюмин","жестяная банка от напит","банка","қалбыр","сыра банка"],"yes","alu"],
- [["консерв","жесть"],"chk",null,"В прайсе только алюминиевые банки из-под напитков. Консервные банки уточните на месте.","Прайста тек сусын банкалары бар. Консерві банкаларын орнында нақтылаңыз."],
+ [["бутылк","кока","пепси","=колы","бутылка от воды","газировк","лимонад","кола","пэт","pet","бөтелке","су бөтелке","сусын бөтелке"],"yes","pet"],
+ [["пивн","банка от","энергетик","алюмин","жестяная банка от напит","банк","қалбыр","сыра банка"],"yes","alu"],
+ [["бутылка от пива","бутылка из-под пива","бутылка пива","пивная бутылка","сыра бөтелке"],"chk",null,"Пластиковую бутылку с маркировкой 1 принимают, стеклянную нет.","Таңбасы 1 пластик бөтелке қабылданады, шыны бөтелке қабылданбайды."],
+ [["бутылка от масла","бутылка из-под масла","май бөтелке"],"chk",null,"Тара должна быть чистой. Жирную бутылку уточните у приёмщика.","Ыдыс таза болуы керек. Майлы бөтелкені қабылдаушыдан нақтылаңыз."],
+ [["консерв","жесть","жестян","тушенк"],"chk",null,"В прайсе только алюминиевые банки из-под напитков. Консервные банки уточните на месте.","Прайста тек сусын банкалары бар. Консерві банкаларын орнында нақтылаңыз."],
  [["газет","журнал","тетрад","листовк","бумаг","а4","дәптер","газет","қағаз","парақ"],"yes","paper"],
- [["коробк","картон","гофр","қорап"],"yes","card"],
+ [["коробк","картон","гофр","қорап","қораб"],"yes","card"],
  [["пицц"],"yes","card","Сдавайте как картон, жирные части вырежьте.","Картон ретінде тапсырыңыз, майлы жерін кесіп тастаңыз."],
  [["книг","учебник","кітап","оқулық"],"yes","books"],
- [["чек"],"no",null,"Чеки печатают на термобумаге, она не перерабатывается.","Чектер термоқағазға басылады, ол өңделмейді."],
- [["масло подсолн","отработанное масло","фритюр","растительное масло","май","күнбағыс"],"yes","oil"],
- [["моторн","машинное масло","мотор май"],"no",null,"Моторное масло и канистры из-под него не принимают.","Мотор майы мен оның канистрлері қабылданбайды."],
+ [["=чек","=чеки","=чека","=чеков","чегі","чегін","чектер"],"no",null,"Чеки печатают на термобумаге, она не перерабатывается.","Чектер термоқағазға басылады, ол өңделмейді."],
+ [["масло подсолн","отработанное масло","фритюр","растительное масло","масло после","жареное масло","=масло","=май","=майы","қуырылған май","өсімдік май","күнбағыс"],"yes","oil"],
+ [["моторн","мотор ма","машинное масло","мотор май"],"no",null,"Моторное масло и канистры из-под него не принимают.","Мотор майы мен оның канистрлері қабылданбайды."],
  [["канистр","бытовой хим","5 литр","5л","5 л"],"yes","cans"],
  [["шампун","гель для душа","моющ","средство для посуды","сусабын"],"chk","cans","Если на дне маркировка 2 (HDPE), несите вместе с канистрами ПНД. Другую маркировку уточните.","Түбінде 2 (HDPE) таңбасы болса, ПНД канистрлермен бірге әкеліңіз. Басқа таңбаны нақтылаңыз."],
  [["стрейч","пищевая плёнк","пищевая пленк","созылмалы"],"yes","ldpe"],
  [["упаковочн","плёнк","пленк","полиэтилен","пакет","парников","үлдір"],"yes","hdpe"],
  [["батарей","батарейк","батарея","пальчик"],"yes","bat"],
  [["аккумулятор телефон","аккумулятор от телефон","павербанк","power bank"],"chk",null,"Аккумуляторы от телефонов и павербанки уточните на месте.","Телефон аккумуляторы мен павербанктерді орнында нақтылаңыз."],
- [["одноразов","пенопласт","лоток для яиц","лоток от яиц","подложк","стаканчик для кофе","бір реттік","пенопласт"],"no",null,"Это полистирол, маркировка 6 PS. Его не принимают.","Бұл полистирол, таңбасы 6 PS. Қабылданбайды."],
- [["йогурт","сметан","стаканчик"],"chk",null,"Обычно это маркировка 5 PP. В прайсе её нет, уточните на месте.","Әдетте бұл 5 PP таңбасы. Прайста жоқ, орнында нақтылаңыз."],
+ [["одноразов","пенопласт","лоток для яиц","лоток от яиц","подложк","стаканчик для кофе","кофейный стакан","бір реттік"],"no",null,"Это полистирол, маркировка 6 PS. Его не принимают.","Бұл полистирол, таңбасы 6 PS. Қабылданбайды."],
+ [["йогурт","сметан","стакан"],"chk",null,"Обычно это маркировка 5 PP. В прайсе её нет, уточните на месте.","Әдетте бұл 5 PP таңбасы. Прайста жоқ, орнында нақтылаңыз."],
  [["ряженк","кефир","кисломолоч","айран"],"no",null,"Бутылки из-под ряженки и похожую тару переработчики сейчас не берут.","Ряженка бөтелкесі сияқты ыдысты өңдеушілер қазір алмайды."],
  [["молок","сүт"],"chk",null,"Бутылки из-под молока часто HDPE 2, но ряженку и кисломолочку не берут. Покажите на месте.","Сүт бөтелкелері көбіне HDPE 2, бірақ ряженка ыдысы алынбайды. Орнында көрсетіңіз."],
  [["крышк","қақпақ"],"chk",null,"Крышки снимите с бутылок. Их можно сдать отдельно, уточните у приёмщика.","Қақпақтарды бөтелкеден алыңыз. Бөлек тапсыруға болады, қабылдаушыдан сұраңыз."],
- [["стекл","шиша","банка стеклян"],"no",null,"Стекло в эко-пунктах сейчас не принимают.","Шыны қазір эко-пункттерде қабылданбайды."],
- [["тетрапак","сок в коробк","молоко в коробк"],"no",null,"Тетрапак (коробки от сока и молока) не входит в список фракций.","Тетрапак (шырын мен сүт қораптары) тізімде жоқ."],
+ [["стекл","шиша","шыны","варень","солень","=вино","=вина","=водки","тосап"],"no",null,"Стекло в эко-пунктах сейчас не принимают.","Шыны қазір эко-пункттерде қабылданбайды."],
+ [["тетрапак","тетра пак","коробка от сока","коробка сока","коробка от молока","сок в коробк","молоко в коробк","пакет от сока","пакет от молока","пакет из-под молока","пакет из-под сока","сүт қорабы","шырын қорабы"],"no",null,"Тетрапак (коробки от сока и молока) не входит в список фракций.","Тетрапак (шырын мен сүт қораптары) тізімде жоқ."],
  [["фольг"],"chk",null,"Фольги нет в прайсе. Уточните на месте.","Фольга прайста жоқ. Орнында нақтылаңыз."],
- [["аэрозол","баллончик","дезодорант"],"no",null,"Баллончиков нет в прайсе эко-пункта.","Баллондар эко-пункт прайсында жоқ."],
+ [["аэрозол","баллон","дезодорант"],"no",null,"Баллончиков нет в прайсе эко-пункта.","Баллондар эко-пункт прайсында жоқ."],
  [["лампочк","лампа","градусник","ртут"],"no",null,"Лампы и градусники опасны, их не принимают в эко-пункте.","Шамдар мен термометрлер қауіпті, эко-пунктте қабылданбайды."],
- [["одежд","текстил","обув","киім"],"no",null,"Одежду и обувь эко-пункт не принимает.","Киім мен аяқ киімді эко-пункт қабылдамайды."],
- [["кредитн","карт","оконн","пвх"],"no",null,"Это ПВХ, маркировка 3. Не принимают.","Бұл ПВХ, таңбасы 3. Қабылданбайды."],
+ [["одежд","текстил","обув","куртк","ботин","кроссов","футболк","киім"],"no",null,"Одежду и обувь эко-пункт не принимает.","Киім мен аяқ киімді эко-пункт қабылдамайды."],
+ [["кредитн","=карта","=карты","карточк","оконн","пвх"],"no",null,"Это ПВХ, маркировка 3. Не принимают.","Бұл ПВХ, таңбасы 3. Қабылданбайды."],
  [["кулер","детская бутыл"],"no",null,"Маркировка 7 OTHER. Не принимают.","Таңбасы 7 OTHER. Қабылданбайды."]
 ];
 const QEX={ru:["бутылка от колы","коробка от пиццы","чек из магазина","масло после жарки","стаканчик от йогурта","банка энергетика","бутылка от шампуня","батарейки"],kk:["сусын бөтелкесі","қорап","дүкен чегі","күнбағыс майы","йогурт стаканы","энергетик банкасы","сусабын құтысы","батарея"]};
@@ -395,6 +403,8 @@ const FAQ=[
   kk:["Шикізат кейін қайда кетеді?",`<p>Қағаздан дәретхана қағазы, майдан кір сабын жасалады. Екеуін де эко-пункттің өзінен сатып алуға немесе айырбастауға болады. Кітаптар жаңа оқырмандарға сатылады.</p>`]}
 ];
 
+// Адрес ИИ-помощника (Cloudflare Worker). Пусто = помощник выключен, работает обычный поиск.
+const AI_URL="";
 let active=1;
 const ICON={
  paper:'<path d="M8 3h11l5 5v21H8z"/><path d="M19 3v5h5M12 14h8M12 18h8M12 22h6"/>',
@@ -463,10 +473,26 @@ document.getElementById("scrim").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("sheet").hidden)closeSheet()});
 
 // ---- ask
-function lookup(q){q=q.toLowerCase().replace(/ё/g,"е").trim();if(!q)return null;let best=null,bl=0;
- for(const d of DICT){for(const k of d[0]){const kk=k.replace(/ё/g,"е");if(q.includes(kk)&&kk.length>bl){best=d;bl=kk.length}}}return best}
-function renderAnswer(q){const a=document.getElementById("answer");if(!q||!q.trim()){a.hidden=true;return}a.hidden=false;
- const d=lookup(q);if(!d){a.className="answer v-chk";a.innerHTML=`<p class="verdict">${t("chk")}</p><p>${t("nf")}</p>`;return}
+// Ключ ищем с начала слова, "=слово" требует точного совпадения. При споре побеждает более осторожный ответ.
+const norm=x=>x.toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-яәғқңөұүһі0-9]+/g," ").trim();
+const RANK={no:3,chk:2,yes:1};
+function lookup(q){const s=" "+norm(q)+" ";if(!s.trim())return null;let best=null,br=0,bl=0;
+ const box=/ (коробк|қорап|қораб)/.test(s)&&!/ (сок|молок|тетра|сүт|шырын|пицц)/.test(s);
+ for(const d of DICT)for(const k of d[0]){const ex=k[0]==="=",kk=norm(k);if(!s.includes(" "+kk+(ex?" ":"")))continue;
+  const r=box?(d[2]==="card"?9:0):d[0][0]==="пицц"?8:RANK[d[1]];if(r>br||(r===br&&kk.length>bl)){best=d;br=r;bl=kk.length}}
+ return best}
+const isQuestion=q=>/\?/.test(q)||norm(q).split(" ").length>4||/^(как|где|когда|сколько|можно|почему|зачем|куда|что|какой|какие|какая|во сколько|принимаете|принимают|открыт|работает|қалай|қайда|қашан|қанша|неге|не |бола ма|қандай|ашық)/.test(norm(q));
+let aiSeq=0;
+async function askAI(q){const a=document.getElementById("answer"),id=++aiSeq;a.hidden=false;a.className="answer v-ai";a.innerHTML='<p class="ai-text"></p>';
+ const put=(txt,by)=>{if(id!==aiSeq)return;a.querySelector(".ai-text").textContent=txt;a.setAttribute("aria-busy","false");if(by){const s=document.createElement("small");s.textContent=t("aiBy");a.append(s)}};
+ a.setAttribute("aria-busy","true");a.querySelector(".ai-text").textContent=t("aiWait");
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
+ try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:q.slice(0,300),lang:L}),signal:ctl.signal});
+  const j=await r.json();if(j.answer)put(j.answer,true);else put(t(r.status===429?"aiLim":"aiErr"))}catch(e){put(t("aiErr"))}finally{clearTimeout(tm)}}
+function renderAnswer(q,byUser){const a=document.getElementById("answer");aiSeq++;a.removeAttribute("aria-busy");if(!q||!q.trim()){a.hidden=true;return}
+ const d=lookup(q);
+ if(AI_URL&&(!d||isQuestion(q))){if(byUser)askAI(q);else a.hidden=true;return}
+ a.hidden=false;if(!d){a.className="answer v-chk";a.innerHTML=`<p class="verdict">${t("chk")}</p><p>${t("nf")}</p>`;return}
  const [,v,fid,nru,nkk]=d;const f=F.find(x=>x.id===fid);const note=L==="ru"?nru:nkk;
  a.className="answer v-"+v;
  a.innerHTML=`<p class="verdict">${t(v)}</p>${f?`<div class="meta"><b style="font-size:18px">${f[L].n}</b>${f.price?`<span class="mk-price">${f.price}<small style="font-family:var(--sans);font-size:13px;color:var(--ink-2)">${unit(f)}</small></span>`:""}</div>`:""}
@@ -474,9 +500,9 @@ function renderAnswer(q){const a=document.getElementById("answer");if(!q||!q.tri
   ${f?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn btn-line" type="button" id="a-more">${t("prep")}</button>${v!=="no"?`<button class="btn btn-go" type="button" id="a-where" style="height:52px">${t("where")}</button>`:""}</div>`:""}`;
  const m=document.getElementById("a-more");if(m)m.onclick=()=>openSheet(fid,m);
  const w=document.getElementById("a-where");if(w)w.onclick=()=>document.getElementById("points-sec").scrollIntoView({behavior:"smooth"})}
-function renderChips(){document.getElementById("qchips").innerHTML=t("ex").map(x=>`<button class="chip" type="button">${x}</button>`).join("");
- document.querySelectorAll("#qchips .chip").forEach(b=>b.onclick=()=>{document.getElementById("q").value=b.textContent;renderAnswer(b.textContent)})}
-document.getElementById("askForm").addEventListener("submit",e=>{e.preventDefault();const q=document.getElementById("q");renderAnswer(q.value);q.blur()});
+function renderChips(){document.getElementById("qchips").innerHTML=(AI_URL?[...t("ex").slice(0,2),...t("aiEx"),...t("ex").slice(2)]:t("ex")).map(x=>`<button class="chip" type="button">${x}</button>`).join("");
+ document.querySelectorAll("#qchips .chip").forEach(b=>b.onclick=()=>{document.getElementById("q").value=b.textContent;renderAnswer(b.textContent,true)})}
+document.getElementById("askForm").addEventListener("submit",e=>{e.preventDefault();const q=document.getElementById("q");renderAnswer(q.value,true);q.blur()});
 
 // ---- refused
 function renderNo(){document.getElementById("nolist").innerHTML=NO.map(n=>`<div class="no"><i aria-hidden="true">×</i><div>${n[L][0]}<small>${n[L][1]}</small></div></div>`).join("")}
@@ -504,7 +530,7 @@ function renderFaq(){document.getElementById("faq").innerHTML=FAQ.map((q,i)=>`<d
 
 function applyLang(){document.documentElement.lang=L;
  document.querySelectorAll("[data-t]").forEach(el=>el.textContent=t(el.dataset.t));
- document.querySelectorAll("[data-ph]").forEach(el=>el.placeholder=t(el.dataset.ph));
+ document.querySelectorAll("[data-ph]").forEach(el=>el.placeholder=t(AI_URL?"askPhAi":el.dataset.ph));
  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===L));
  renderBand();renderChips();renderAnswer(document.getElementById("q").value);renderBoard();renderMap();renderPoints();renderNo();renderMarks();renderCalc();renderFaq();
  if(!document.getElementById("sheet").hidden)closeSheet()}
