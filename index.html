@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Taza Qadam</title>
+<title>Taza Oral | эко-помощник</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Куда сдать вторсырьё в Уральске: эко-пункты, график, цены и правила приёма.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,6 +80,8 @@ form.ask input::-webkit-search-cancel-button{display:none}
 @media (max-width:480px){form.ask input{padding:0 12px;font-size:17px}form.ask .btn-go{padding:0 14px}
  .band{background-image:none}.band .wrap{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}.band strong{line-height:1.3}.band .wrap>span:last-child{grid-column:2;font-size:14.5px;line-height:1.35}}
 .brand b{white-space:nowrap}
+.bn{display:grid;line-height:1.15}.bn small{font-size:13px;font-weight:500;color:var(--ink-2)}
+.goal{margin-top:8px;font-size:20px;font-weight:700;line-height:1.35;color:var(--green);text-wrap:balance}
 @media (max-width:360px){.brand{gap:8px}.brand b{font-size:18px}.lang button{padding:7px 11px}.ask-h{font-size:26px}.band strong{font-size:17px}form.ask input::placeholder{font-size:13.5px}.band strong{text-wrap:balance}form.ask .btn-go{padding:0 11px;font-size:16px}}
 .answer.v-ai{background:var(--board);border:2px solid var(--green)}
 .ai-text{font-size:18px;white-space:pre-line}
@@ -193,9 +195,9 @@ footer{color:var(--ink-2);font-size:14px;padding-block:10px 30px}
 
 <header>
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Taza Qadam">
+    <a class="brand" href="#top" aria-label="Taza Oral">
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#1F7A4B"/><path d="M9 22c2.5-7.5 7.5-11 14-12-1 7-5 12-12.5 12.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 24 15 17" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
-      <b>Taza Qadam</b>
+      <span class="bn"><b>Taza Oral</b><small data-t="sub"></small></span>
     </a>
     <div class="lang" role="group" aria-label="Язык / Тіл">
       <button id="l-kk" data-lang="kk" aria-pressed="false">Қаз</button>
@@ -227,6 +229,7 @@ footer{color:var(--ink-2);font-size:14px;padding-block:10px 30px}
     <div class="col">
       <section aria-labelledby="pts-h" id="points-sec">
         <div><h2 id="pts-h" data-t="ptsH"></h2><p class="lead" data-t="hours"></p></div>
+        <p class="warn" id="ny" hidden></p>
         <div class="map" id="map"></div>
         <div class="pts" id="points"></div>
         <p class="warn" data-t="warn"></p>
@@ -273,6 +276,7 @@ footer{color:var(--ink-2);font-size:14px;padding-block:10px 30px}
     <div id="faq"></div>
   </section>
 
+  <p class="goal" data-t="goal"></p>
   <footer data-t="foot"></footer>
 </main>
 
@@ -286,7 +290,7 @@ const T={
  ru:{askH:"Что вы хотите сдать?",askPh:"Например, коробка",askBtn:"Проверить",
   boardH:"Что принимают и сколько платят",boardL:"Нажмите на строку, чтобы узнать, как подготовить.",
   ptsH:"Куда нести",hours:"Среда–воскресенье, 10:00–19:00, обед 14:00–15:00. Понедельник и вторник выходные.",
-  warn:"Не оставляйте вторсырьё у закрытой двери: это запрещено и снимают камеры. Если сомневаетесь, позвоните перед поездкой.",
+  warn:"Не оставляйте вторсырьё у закрытой двери: это запрещено и снимают камеры. Если сомневаетесь, напишите в WhatsApp перед поездкой.",
   ctH:"Если остались вопросы",callc:"Call-центр",noH:"Это не принимают",mkH:"Цифра в треугольнике",mkL:"Найдите её на дне упаковки и нажмите такую же.",
   calcH:"Сколько я получу",calcL:"Укажите, сколько у вас набралось.",cH:"Эко-конкурс каждый месяц",
   c1:"За месяц сдайте за один раз от 2 кг бумаги (картон не считается) или от 2 л отработанного подсолнечного масла.",
@@ -294,18 +298,19 @@ const T={
   c3:"Снимите видео сдачи и выложите в Stories с отметкой @tazaoral и партнёров конкурса.",
   c4:"Победителей объявляют в первую неделю следующего месяца.",faqH:"Частые вопросы",
   aiBy:"Ответ ИИ-помощника по правилам эко-пункта. Он может ошибиться, важное уточняйте у приёмщика.",aiWait:"Ищу в правилах эко-пункта…",aiErr:"Помощник сейчас не отвечает. Попробуйте позже или напишите в WhatsApp +7 777 075 33 44.",aiLim:"Слишком много вопросов подряд. Подождите минуту.",askPhAi:"Предмет или вопрос",dirtyH:"Грязным не принимают",dirtyP:"Сначала очистите. Бутылки, банки и пакеты промойте и высушите. Бумага должна быть сухой и чистой, жирные части картона вырежьте.",aiEx:["сколько дадут за 5 кг бумаги?","можно сдать грязный пакет?"],
-  foot:"Taza Qadam — независимый учебный проект. Данные с эко-пунктов «Таза Орал» на 27.11.2026. Автор: Санжар Иманғали, Уральск.",
+  sub:"эко-помощник",goal:"Цель Taza Oral: сделать Уральск одним из самых чистых городов Казахстана.",
+  foot:"Учебный проект Taza Qadam для эко-пунктов Taza Oral. Цены и график уточнены 28.12.2026. Автор: Санжар Иманғали, Уральск.",
   route:"Маршрут в 2ГИС",perKg:"₸/кг",perL:"₸/л",free:"бесплатно",best:"выгоднее всего",prep:"Как подготовить",swap:"Обмен",sell:"Можно купить",where:"Где сдать",
   yes:"Принимают",no:"Не принимают",chk:"Уточните у приёмщика",nf:"Такого предмета нет в нашем списке. Напишите в WhatsApp +7 777 075 33 44, там подскажут.",
   open1:"Открыто, обед с 14:00",open2:"Открыто до 19:00",lunch:"Обед, откроются в 15:00",closed:"Закрыто, откроются ",
-  today:"сегодня в 10:00",tomorrow:"завтра в 10:00",wed:"в среду в 10:00",allPts:"Все три эко-пункта работают по одному графику",
+  today:"сегодня в 10:00",tomorrow:"завтра в 10:00",wed:"в среду в 10:00",allPts:"Все три эко-пункта работают по одному графику",jan3:"в воскресенье, 3 января, в 10:00",hNote:"1 и 2 января эко-пункты закрыты.",hShort:"31 декабря могут закрыться раньше, уточните по телефону 8 (7112) 241 774.",hH:"График на Новый год",hWork:"30 и 31 декабря работают.",hBack:"С 3 января обычный график.",
   money:"тенге за всё",rolls:n=>`или по обмену ${n} ${pl(n,"рулон","рулона","рулонов")} туалетной бумаги за бумагу`,soap:n=>`и ${n} ${pl(n,"брусок","бруска","брусков")} хозяйственного мыла за масло`,
   ex:["бутылка от колы","коробка от пиццы","чек из магазина","масло после жарки","стаканчик от йогурта","банка энергетика","батарейки"],
   mapNote:"Схема, не в масштабе",close:"Закрыть"},
  kk:{askH:"Не тапсырғыңыз келеді?",askPh:"Мысалы, қорап",askBtn:"Тексеру",
   boardH:"Не қабылданады, қанша төлейді",boardL:"Қалай дайындау керегін білу үшін жолды басыңыз.",
   ptsH:"Қайда апару керек",hours:"Сәрсенбі–жексенбі, 10:00–19:00, түскі үзіліс 14:00–15:00. Дүйсенбі мен сейсенбі демалыс.",
-  warn:"Қалдықты жабық есік алдына қалдырмаңыз: бұған тыйым салынған, камера түсіреді. Күмәнданып тұрсаңыз, бармас бұрын қоңырау шалыңыз.",
+  warn:"Қалдықты жабық есік алдына қалдырмаңыз: бұған тыйым салынған, камера түсіреді. Күмәнданып тұрсаңыз, бармас бұрын WhatsApp-қа жазыңыз.",
   ctH:"Сұрағыңыз болса",callc:"Call-орталық",noH:"Мыналар қабылданбайды",mkH:"Үшбұрыштағы сан",mkL:"Оны қаптаманың түбінен тауып, дәл осындайын басыңыз.",
   calcH:"Қанша аламын",calcL:"Қанша жинағаныңызды көрсетіңіз.",cH:"Ай сайынғы эко-байқау",
   c1:"Ай ішінде бір реттік 2 кг-нан бастап қағаз (картон есептелмейді) немесе 2 литрден бастап пайдаланылған күнбағыс майын тапсырыңыз.",
@@ -313,11 +318,12 @@ const T={
   c3:"Тапсыру видеосын түсіріп, @tazaoral және серіктестерді белгілеп Stories-ке салыңыз.",
   c4:"Жеңімпаздар келесі айдың алғашқы аптасында анықталады.",faqH:"Жиі қойылатын сұрақтар",
   aiBy:"ЖИ-көмекшінің жауабы, эко-пункт ережелеріне сүйенген. Қателесуі мүмкін, маңыздысын қабылдаушыдан нақтылаңыз.",aiWait:"Эко-пункт ережелерінен іздеп жатырмын…",aiErr:"Көмекші қазір жауап бермей тұр. Кейінірек көріңіз немесе WhatsApp +7 777 075 33 44 нөміріне жазыңыз.",aiLim:"Сұрақ тым көп болды. Бір минут күте тұрыңыз.",askPhAi:"Зат немесе сұрақ",dirtyH:"Кір күйінде қабылданбайды",dirtyP:"Алдымен тазалап алыңыз. Бөтелкені, банканы және пакетті жуып, кептіріңіз. Қағаз таза әрі құрғақ болуы керек, картонның майлы жерін кесіп тастаңыз.",aiEx:["5 кг қағазға қанша береді?","кір пакетті тапсыруға бола ма?"],
-  foot:"Taza Qadam — тәуелсіз оқу жобасы. Деректер «Таза Орал» эко-пункттерінен, 27.11.2026. Авторы: Санжар Иманғали, Орал.",
+  sub:"эко-көмекші",goal:"Taza Oral мақсаты: Орал қаласын Қазақстандағы ең таза қалалардың біріне айналдыру.",
+  foot:"Taza Oral эко-пункттеріне арналған Taza Qadam оқу жобасы. Баға мен кесте 28.12.2026 нақтыланды. Авторы: Санжар Иманғали, Орал.",
   route:"2ГИС-те бағыт",perKg:"₸/кг",perL:"₸/л",free:"тегін",best:"ең тиімдісі",prep:"Қалай дайындау керек",swap:"Айырбас",sell:"Сатып алуға болады",where:"Қайда тапсыру керек",
   yes:"Қабылданады",no:"Қабылданбайды",chk:"Қабылдаушыдан нақтылаңыз",nf:"Мұндай зат біздің тізімде жоқ. WhatsApp +7 777 075 33 44 нөміріне жазыңыз, сол жерде айтып береді.",
   open1:"Ашық, түскі үзіліс 14:00-де",open2:"19:00-ге дейін ашық",lunch:"Түскі үзіліс, 15:00-де ашылады",closed:"Жабық, ашылатын уақыты: ",
-  today:"бүгін 10:00",tomorrow:"ертең 10:00",wed:"сәрсенбі 10:00",allPts:"Үш эко-пункт те бір кестемен жұмыс істейді",
+  today:"бүгін 10:00",tomorrow:"ертең 10:00",wed:"сәрсенбі 10:00",allPts:"Үш эко-пункт те бір кестемен жұмыс істейді",jan3:"3 қаңтар, жексенбі 10:00",hNote:"1 және 2 қаңтарда эко-пункттер жабық.",hShort:"31 желтоқсанда ертерек жабылуы мүмкін, 8 (7112) 241 774 нөмірінен нақтылаңыз.",hH:"Жаңа жылдағы кесте",hWork:"30 және 31 желтоқсанда жұмыс істейді.",hBack:"3 қаңтардан бастап әдеттегі кесте.",
   money:"теңге барлығы үшін",rolls:n=>`немесе қағазға ${n} орам дәретхана қағазы`,soap:n=>`және майға ${n} кесек кір сабын`,
   ex:["сусын бөтелкесі","пицца қорабы","дүкен чегі","күнбағыс майы","йогурт стаканы","энергетик банкасы","батарея"],
   mapNote:"Сызба, масштабсыз",close:"Жабу"}
@@ -333,12 +339,12 @@ const F=[
  {id:"paper",c:"--paper",price:30,u:"kg",ru:{n:"Бумага",s:"тетради, газеты, журналы, листовки, офисная бумага",p:["Уберите скобы, скрепки и скотч","Бумага должна быть сухой и чистой","Чеки из термобумаги не принимают"]},kk:{n:"Қағаз",s:"дәптер, газет, журнал, парақша, кеңсе қағазы",p:["Қапсырма, қыстырғыш және скотчты алыңыз","Қағаз құрғақ әрі таза болсын","Термоқағаз чектер қабылданбайды"]},swap:{ru:"2 кг = 1 рулон туалетной бумаги",kk:"2 кг = 1 орам дәретхана қағазы"},sell:{ru:"рулон 100 ₸",kk:"1 орам 100 ₸"},g:"paper"},
  {id:"card",c:"--paper",price:15,u:"kg",ru:{n:"Картон",s:"коробки, гофрокартон",p:["Сложите коробки плоско","Жирные части (как у коробки от пиццы) вырежьте"]},kk:{n:"Картон",s:"қораптар, гофрокартон",p:["Қораптарды жазып, жинап әкеліңіз","Майлы жерлерін (пицца қорабы сияқты) кесіп тастаңыз"]},g:"paper"},
  {id:"books",c:"--paper",price:30,u:"kg",ru:{n:"Книги",s:"книги и учебники",p:["Хорошие книги находят нового читателя"]},kk:{n:"Кітаптар",s:"кітаптар мен оқулықтар",p:["Жақсы кітаптар жаңа оқырманын табады"]},sell:{ru:"до 5 шт: 200 ₸ за книгу · больше 5: 100 ₸/кг",kk:"5 данаға дейін: 1 кітап 200 ₸ · 5-тен көп: 100 ₸/кг"},g:"paper"},
- {id:"pet",c:"--plastic",price:70,u:"kg",ru:{n:"ПЭТ-бутылки",s:"бутылки из-под воды и напитков, маркировка 1 PET",p:["Промойте и высушите","Снимите крышки и этикетку-плёнку","Сплющите бутылку"]},kk:{n:"ПЭТ бөтелкелер",s:"су мен сусын бөтелкелері, таңбасы 1 PET",p:["Жуып, кептіріңіз","Қақпағы мен үлдір затбелгісін алыңыз","Бөтелкені жаныштаңыз"]},g:"plastic"},
+ {id:"pet",c:"--plastic",price:70,u:"kg",ru:{n:"ПЭТ-бутылки",s:"бутылки из-под воды и напитков, маркировка 1 PET",p:["Промойте и высушите","Снимите крышки, дозаторы и этикетки","Сплющите бутылку"]},kk:{n:"ПЭТ бөтелкелер",s:"су мен сусын бөтелкелері, таңбасы 1 PET",p:["Жуып, кептіріңіз","Қақпағын, дозаторын және затбелгісін алыңыз","Бөтелкені жаныштаңыз"]},g:"plastic"},
  {id:"alu",c:"--metal",price:50,u:"kg",ru:{n:"Алюминиевые банки",s:"только банки из-под напитков: пиво, энергетики, газировка",p:["Промойте","Сплющите банку"]},kk:{n:"Алюминий банкалар",s:"тек сусын банкалары: сыра, энергетик, газдалған су",p:["Жуыңыз","Банканы жаныштаңыз"]},g:"metal"},
  {id:"oil",c:"--oil",price:150,u:"l",ru:{n:"Отработанное подсолнечное масло",s:"после жарки и фритюра",p:["Без мусора и остатков еды","Без воды","Сильно пережжённое масло могут не принять"]},kk:{n:"Пайдаланылған күнбағыс майы",s:"қуырудан, фритюрден кейін",p:["Қоқыссыз, тамақ қалдығынсыз","Сусыз","Қатты күйген майды қабылдамауы мүмкін"]},swap:{ru:"1,5 л = 1 брусок хозяйственного мыла",kk:"1,5 л = 1 кесек кір сабын"},sell:{ru:"брусок мыла 250 ₸",kk:"1 кесек сабын 250 ₸"},g:"oil"},
- {id:"hdpe",c:"--film",price:30,u:"kg",ru:{n:"Плотная упаковочная плёнка",s:"полиэтилен HDPE: упаковка от мебели и техники, пакеты, парниковая плёнка",p:["Плёнка должна быть чистой","Сверните в рулон или пакет"]},kk:{n:"Тығыз қаптама үлдір",s:"HDPE полиэтилен: жиһаз бен техника қаптамасы, пакеттер",p:["Үлдір таза болсын","Орап немесе пакетке салып әкеліңіз"]},g:"film"},
- {id:"ldpe",c:"--film",price:20,u:"kg",ru:{n:"Стрейч-плёнка",s:"прозрачная тянущаяся плёнка LDPE, пищевая плёнка",p:["Чистая, без остатков еды и бумаги"]},kk:{n:"Стрейч-үлдір",s:"мөлдір созылмалы LDPE үлдір, тағамдық үлдір",p:["Таза, тамақ пен қағаз қалдығынсыз"]},g:"film"},
- {id:"cans",c:"--plastic",price:10,u:"kg",ru:{n:"Канистры ПНД",s:"маркировка 2 HDPE: из-под воды и бытовой химии",p:["Ополосните","Канистры из-под моторного масла не принимают"]},kk:{n:"ПНД канистрлер",s:"таңбасы 2 HDPE: су мен тұрмыстық химия канистрлері",p:["Шайып алыңыз","Мотор майының канистрлері қабылданбайды"]},g:"plastic"},
+ {id:"hdpe",c:"--film",price:30,u:"kg",ru:{n:"Плотная упаковочная плёнка",s:"полиэтилен HDPE: упаковка от мебели и техники, пакеты, парниковая плёнка",p:["Нужна чистая прозрачная плёнка, без клея и бумаги","Не рвите на мелкие куски","Сверните в рулон или пакет"]},kk:{n:"Тығыз қаптама үлдір",s:"HDPE полиэтилен: жиһаз бен техника қаптамасы, пакеттер",p:["Таза, мөлдір, желім мен қағаз қалдығынсыз болсын","Ұсақтап жыртпаңыз","Орап немесе пакетке салып әкеліңіз"]},g:"film"},
+ {id:"ldpe",c:"--film",price:20,u:"kg",ru:{n:"Стрейч-плёнка",s:"прозрачная тянущаяся плёнка LDPE, пищевая плёнка",p:["Чистая и сухая, без остатков еды, клея и наклеек"]},kk:{n:"Стрейч-үлдір",s:"мөлдір созылмалы LDPE үлдір, тағамдық үлдір",p:["Таза әрі құрғақ, тамақ, желім және жапсырма қалдығынсыз"]},g:"film"},
+ {id:"cans",c:"--plastic",price:10,u:"kg",ru:{n:"Канистры ПНД",s:"маркировка 2 HDPE: из-под воды и бытовой химии",p:["Вымойте и высушите","Не должно быть резкого запаха, например масла или топлива","Канистры из-под моторного масла не принимают"]},kk:{n:"ПНД канистрлер",s:"таңбасы 2 HDPE: су мен тұрмыстық химия канистрлері",p:["Жуып, кептіріңіз","Май немесе жанармай сияқты өткір иіс болмауы керек","Мотор майының канистрлері қабылданбайды"]},g:"plastic"},
  {id:"bat",c:"--battery",price:0,u:"kg",ru:{n:"Батарейки",s:"пальчиковые, мизинчиковые, «таблетки»",p:["Принимают бесплатно","Не выбрасывайте в обычный мусор"]},kk:{n:"Батареялар",s:"саусақ, шағын және «таблетка» батареялар",p:["Тегін қабылданады","Кәдімгі қоқысқа тастамаңыз"]},g:"battery"}
 ];
 const NO=[
@@ -438,11 +444,16 @@ const unit=f=>f.u==="l"?t("perL"):t("perKg");
 
 // ---- time in Uralsk (UTC+5)
 function oralNow(){const d=new Date(Date.now()+5*3600e3);return{dow:(d.getUTCDay()+6)%7,min:d.getUTCHours()*60+d.getUTCMinutes()}}
-function state(){const {dow,min}=oralNow();if(dow<2)return"closed";if(min>=600&&min<840)return"open1";if(min>=840&&min<900)return"lunch";if(min>=900&&min<1140)return"open2";return"closed"}
-function nextOpen(){const {dow,min}=oralNow();if(dow>=2&&min<600)return t("today");
- for(let i=1;i<8;i++){const d=(dow+i)%7;if(d>=2)return i===1?t("tomorrow"):t("wed")}return t("tomorrow")}
+const HOL=["2027-01-01","2027-01-02"];
+const oralDate=i=>new Date(Date.now()+5*3600e3+i*864e5).toISOString().slice(0,10);
+const nyOn=()=>oralDate(0)<"2027-01-03",isHol=i=>HOL.includes(oralDate(i));
+function state(){const {dow,min}=oralNow();if(dow<2||isHol(0))return"closed";if(min>=600&&min<840)return"open1";if(min>=840&&min<900)return"lunch";if(min>=900&&min<1140)return"open2";return"closed"}
+function nextOpen(){const {dow,min}=oralNow();if(dow>=2&&!isHol(0)&&min<600)return t("today");
+ for(let i=1;i<8;i++){const d=(dow+i)%7;if(d>=2&&!isHol(i))return i===1?t("tomorrow"):oralDate(i)==="2027-01-03"?t("jan3"):t("wed")}return t("tomorrow")}
 function renderBand(){const s=state();const cls=s.startsWith("open")?"open":s;
- document.getElementById("band").innerHTML=`<span class="dot ${cls}" aria-hidden="true"></span><strong>${s==="closed"?t("closed")+nextOpen():t(s)}</strong><span>${t("allPts")}</span>`}
+ document.getElementById("band").innerHTML=`<span class="dot ${cls}" aria-hidden="true"></span><strong>${s==="closed"?t("closed")+nextOpen():t(s)}</strong><span>${nyOn()?(oralDate(0)<"2027-01-01"?t("hNote")+" "+t("hShort"):t("hNote")):t("allPts")}</span>`;
+ const h=document.getElementById("ny");h.hidden=!nyOn();h.innerHTML=nyOn()?`<b>${t("hH")}</b><br>${nyText()}`:""}
+function nyText(){return(oralDate(0)<"2027-01-01"?[t("hWork"),t("hShort"),t("hNote"),t("hBack")]:[t("hNote"),t("hBack")]).join(" ")}
 
 // ---- map
 const USE_LF=!!(window.L&&window.L.map)&&(/github\.io$/.test(location.hostname)||location.protocol==="file:"||location.hostname==="localhost");
@@ -498,6 +509,8 @@ function lookup(q){const s=" "+norm(q)+" ";if(!s.trim())return null;let best=nul
 const isQuestion=q=>/\?/.test(q)||norm(q).split(" ").length>4||/^(как|где|когда|сколько|можно|почему|зачем|куда|что|какой|какие|какая|во сколько|принимаете|принимают|открыт|работает|қалай|қайда|қашан|қанша|неге|не |бола ма|қандай|ашық)/.test(norm(q));
 // Грязное: точный ответ по правилам, без ИИ
 const isDirty=q=>/ (грязн|немыт|невымыт|испачкан|жуылмаған|кірлеген|ластанған)| лас | кір (?!сабын|жу)/.test(" "+norm(q)+" ");
+// Вопрос о праздничных днях: точный ответ, без ИИ
+const isNY=q=>{const s=" "+norm(q);if(/ (конкурс|байқау|эко конкурс|эко байқау)/.test(s))return false;return / (январ|новогод|новый год|нового года|новом году|праздни|31 декабр|30 декабр|қаңтар|жаңа жыл|мереке|31 желтоқсан|30 желтоқсан)/.test(s)||(isHol(0)&&/ (открыт|закрыт|работает|работают|ашық|жабық|жұмыс істе)/.test(s))};
 let aiSeq=0;
 async function askAI(q){const a=document.getElementById("answer"),id=++aiSeq;a.hidden=false;a.className="answer v-ai";a.innerHTML='<p class="ai-text"></p>';
  const put=(txt,by)=>{if(id!==aiSeq)return;a.querySelector(".ai-text").textContent=txt;a.setAttribute("aria-busy","false");if(by){const s=document.createElement("small");s.textContent=(T[by]||T[L]).aiBy;a.append(s)}};
@@ -507,6 +520,7 @@ async function askAI(q){const a=document.getElementById("answer"),id=++aiSeq;a.h
   const j=await r.json();if(j.answer)put(j.answer,j.lang||L);else put(t(r.status===429?"aiLim":"aiErr"))}catch(e){put(t("aiErr"))}finally{clearTimeout(tm)}}
 function renderAnswer(q,byUser){const a=document.getElementById("answer");aiSeq++;a.removeAttribute("aria-busy");if(!q||!q.trim()){a.hidden=true;return}
  const d=lookup(q);
+ if(nyOn()&&isNY(q)){a.hidden=false;a.className="answer v-chk";a.innerHTML='<p class="verdict">'+t("hH")+'</p><p>'+nyText()+'</p>';return}
  if(isDirty(q)&&(!d||(d[1]!=="no"&&d[2]!=="oil"))){a.hidden=false;a.className="answer v-no";a.innerHTML='<p class="verdict">'+t("dirtyH")+'</p><p>'+t("dirtyP")+'</p>';return}
  if(AI_URL&&(!d||isQuestion(q))){if(byUser)askAI(q);else a.hidden=true;return}
  a.hidden=false;if(!d){a.className="answer v-chk";a.innerHTML=`<p class="verdict">${t("chk")}</p><p>${t("nf")}</p>`;return}
